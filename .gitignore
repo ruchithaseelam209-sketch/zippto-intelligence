@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+.env
+zippto_dataset.zip
+.DS_Store
+.streamlit/secrets.toml
