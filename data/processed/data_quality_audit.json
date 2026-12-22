@@ -1,0 +1,55 @@
+{
+    "raw_order_rows": 340249,
+    "total_raw_duplicate_rows": 3702,
+    "duplicates_by_status": {
+        "CANCELLED": 102,
+        "DELIVERED": 3477,
+        "REFUNDED": 123
+    },
+    "duplicates_by_status_and_test": {
+        "CANCELLED_False": 101,
+        "CANCELLED_True": 1,
+        "DELIVERED_False": 3461,
+        "DELIVERED_True": 16,
+        "REFUNDED_False": 123
+    },
+    "raw_test_rows": 917,
+    "unique_test_orders": 900,
+    "duplicate_test_rows": 17,
+    "raw_status_counts": {
+        "DELIVERED": 321328,
+        "REFUNDED": 10128,
+        "CANCELLED": 8793
+    },
+    "utc_timestamp_rows": 102224,
+    "ist_naive_timestamp_rows": 238025,
+    "timestamp_type_by_source": {
+        "app_IST": 238025,
+        "legacy_pos_UTC": 102224
+    },
+    "raw_refund_rows": 10128,
+    "raw_delivered_rows": 321328,
+    "raw_cancelled_rows": 8793,
+    "test_rows_removed": 917,
+    "cancelled_rows_excluded_after_test_filter": 8762,
+    "delivered_duplicates_removed": 3461,
+    "refund_duplicates_removed": 123,
+    "cancelled_duplicates_removed": 101,
+    "test_duplicate_rows_removed": 17,
+    "duplicates_removed_after_test_filter": 3685,
+    "duplicate_reconciliation_total": 3702,
+    "unmatched_refunds": 0,
+    "refund_customer_mismatches": 0,
+    "refund_amount_total": -3374553.45,
+    "clean_delivered_orders": 316981,
+    "clean_refunds": 10005,
+    "clean_cities": [
+        "Bengaluru",
+        "Gurugram",
+        "Hyderabad",
+        "Mumbai"
+    ],
+    "cancelled_rows_excluded": 8762,
+    "final_duplicate_delivered_orders": 0,
+    "final_duplicate_refunds": 0
+}

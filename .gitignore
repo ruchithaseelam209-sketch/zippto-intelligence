@@ -5,3 +5,17 @@ __pycache__/
 zippto_dataset.zip
 .DS_Store
 .streamlit/secrets.toml
+# Competition datasets and generated data
+data/*.csv
+data/processed/*.csv
+
+# Temporary analysis backups
+src/*backup*.py
+src/*before*.py
+reports/*before*.md
+reports/*before*.json
+
+# Local Streamlit configuration
+.streamlit/
+
+reports/*pre_regeneration*

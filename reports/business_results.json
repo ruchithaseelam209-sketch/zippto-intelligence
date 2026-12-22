@@ -1,0 +1,463 @@
+{
+  "project": "Zippto Night Owl",
+  "analysis_timezone": "Asia/Kolkata",
+  "launch_date": "2026-09-28T00:00:00+05:30",
+  "business_answers": {
+    "Q1_clean_delivered_orders": 316981,
+    "Q2_net_GMV_by_city_since_launch": {
+      "Bengaluru": 32123771.74,
+      "Mumbai": 29164027.49,
+      "Gurugram": 17017372.66,
+      "Hyderabad": 16815852.52
+    },
+    "Q2_total_net_GMV": 95121024.41,
+    "Q3_night_order_share_percent": 16.89,
+    "Q4_AOV": {
+      "Night": 475.08,
+      "Day": 575.3
+    },
+    "Q5_on_time_percent": {
+      "Night": 80.31,
+      "Day": 66.58
+    },
+    "Q6_contribution_per_order": {
+      "Night_variable_before_fixed_store_cost": 48.71,
+      "Night_fully_loaded_after_fixed_store_cost": -21.52,
+      "Day_contribution": 97.17
+    },
+    "Q6_total_contribution": {
+      "variable_contribution_before_fixed_store_cost": 15459600.33,
+      "fully_loaded_contribution_before_refund_sensitivity": 13398800.33,
+      "night_variable_contribution": 1429286.57,
+      "night_fully_loaded_contribution": -631513.43,
+      "day_fully_loaded_contribution": 14030313.76
+    },
+    "Q6_store_cost_audit": {
+      "night_enabled_stores": 16,
+      "nights_in_period": 56,
+      "store_nights": 896,
+      "zero_order_store_nights": 0,
+      "total_fixed_store_cost": 2060800.0,
+      "allocated_fixed_store_cost": 2060800.0,
+      "unallocated_fixed_store_cost": 0.0,
+      "night_orders_at_non_enabled_stores": 0,
+      "fixed_cost_reconciliation_difference": 0.0
+    },
+    "Q7_city_night_fully_loaded_contribution_per_order": {
+      "Hyderabad": -52.14,
+      "Gurugram": -50.65,
+      "Mumbai": -9.41,
+      "Bengaluru": -1.77
+    },
+    "Q8_night_repeat_rate_percent": 85.72,
+    "Q8_night_customers": 8968,
+    "Q8_repeat_night_customers": 7687,
+    "Q9_refund_rate_percent_gmv_basis": {
+      "Night": 2.72,
+      "Day": 1.81
+    },
+    "Q9_refund_rows_since_launch": 5677,
+    "Q9_refunded_GMV_since_launch": -1882781.03,
+    "Q10_duplicate_rows_removed": 3702,
+    "Q11_UTC_timestamp_rows": 102224
+  },
+  "experiment_analysis": {
+    "experiment_unit": "Assigned customer",
+    "analysis_type": "Intent-to-treat",
+    "primary_outcome": "Night variable contribution per assigned user",
+    "primary_outcome_excludes_shared_fixed_store_costs": true,
+    "group_summaries": {
+      "control": {
+        "assigned_users": 20902,
+        "users_with_night_orders": 4426,
+        "total_night_orders": 13589,
+        "night_conversion_percent": 21.18,
+        "night_orders_per_assigned_user": 0.650129,
+        "night_GMV_per_assigned_user": 308.51,
+        "night_variable_contribution_per_assigned_user": 40.3,
+        "night_fully_loaded_contribution_per_assigned_user": -5.41
+      },
+      "free_delivery": {
+        "assigned_users": 21098,
+        "users_with_night_orders": 4542,
+        "total_night_orders": 15754,
+        "night_conversion_percent": 21.53,
+        "night_orders_per_assigned_user": 0.746706,
+        "night_GMV_per_assigned_user": 355.09,
+        "night_variable_contribution_per_assigned_user": 27.82,
+        "night_fully_loaded_contribution_per_assigned_user": -24.58
+      }
+    },
+    "treatment_vs_control": {
+      "night_orders_per_assigned_user": {
+        "control_mean": 0.650129,
+        "treatment_mean": 0.746706,
+        "treatment_minus_control": 0.096577,
+        "percentage_lift": 14.854997818945147,
+        "confidence_interval_95": [
+          0.06696,
+          0.126193
+        ],
+        "welch_p_value": 1.6609750493178342e-10
+      },
+      "night_GMV_per_assigned_user": {
+        "control_mean": 308.514068,
+        "treatment_mean": 355.085468,
+        "treatment_minus_control": 46.5714,
+        "percentage_lift": 15.095389508873435,
+        "confidence_interval_95": [
+          32.030561,
+          61.112239
+        ],
+        "welch_p_value": 3.4732845146968095e-10
+      },
+      "night_variable_contribution_per_assigned_user": {
+        "control_mean": 40.29844,
+        "treatment_mean": 27.821053,
+        "treatment_minus_control": -12.477387,
+        "percentage_lift": -30.96245592039306,
+        "confidence_interval_95": [
+          -14.155448,
+          -10.799325
+        ],
+        "welch_p_value": 5.502783936402812e-48
+      },
+      "night_fully_loaded_contribution_per_assigned_user": {
+        "control_mean": -5.405774,
+        "treatment_mean": -24.576829,
+        "treatment_minus_control": -19.171055,
+        "percentage_lift": null,
+        "confidence_interval_95": [
+          -20.499974,
+          -17.842137
+        ],
+        "welch_p_value": 4.880992627371461e-174
+      },
+      "night_conversion": {
+        "control_conversion_percent": 21.18,
+        "treatment_conversion_percent": 21.53,
+        "difference_percentage_points": 0.3531,
+        "confidence_interval_95_percentage_points": [
+          -0.755429,
+          1.461401
+        ],
+        "two_proportion_z_test_p_value": 0.3772794577213896
+      }
+    },
+    "randomization_balance": {
+      "chi_square": 2.4061572696258606,
+      "degrees_of_freedom": 3,
+      "p_value": 0.4924894781041237,
+      "counts": {
+        "Bengaluru": {
+          "control": 7119,
+          "free_delivery": 7255
+        },
+        "Gurugram": {
+          "control": 3798,
+          "free_delivery": 3729
+        },
+        "Hyderabad": {
+          "control": 3731,
+          "free_delivery": 3727
+        },
+        "Mumbai": {
+          "control": 6254,
+          "free_delivery": 6387
+        }
+      }
+    },
+    "assignment_validation": {
+      "total_assigned_users": 42000,
+      "control_users": 20902,
+      "free_delivery_users": 21098,
+      "unmatched_customer_records": 0
+    },
+    "order_attribution": {
+      "assigned_night_order_rows": 29343,
+      "unassigned_night_order_rows": 0,
+      "unassigned_distinct_customers": 0
+    },
+    "methodology": {
+      "continuous_metrics": "Welch independent two-sample t-tests",
+      "continuous_confidence_intervals": "95% Welch confidence intervals",
+      "conversion_test": "Two-sided pooled two-proportion z-test",
+      "conversion_confidence_interval": "Conservative difference of separate Wilson score intervals",
+      "zero_order_users_included": true
+    }
+  },
+  "weekly_experiment_trend": [
+    {
+      "week_start": "2026-09-28",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1382,
+      "total_night_orders": 1659,
+      "night_orders_per_assigned_user": 0.07937,
+      "night_conversion_percent": 6.61,
+      "night_GMV_per_assigned_user": 36.79,
+      "night_variable_contribution_per_assigned_user": 4.74
+    },
+    {
+      "week_start": "2026-09-28",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1809,
+      "total_night_orders": 2287,
+      "night_orders_per_assigned_user": 0.108399,
+      "night_conversion_percent": 8.57,
+      "night_GMV_per_assigned_user": 51.26,
+      "night_variable_contribution_per_assigned_user": 3.97
+    },
+    {
+      "week_start": "2026-10-05",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1410,
+      "total_night_orders": 1649,
+      "night_orders_per_assigned_user": 0.078892,
+      "night_conversion_percent": 6.75,
+      "night_GMV_per_assigned_user": 38.02,
+      "night_variable_contribution_per_assigned_user": 5.01
+    },
+    {
+      "week_start": "2026-10-05",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1718,
+      "total_night_orders": 2117,
+      "night_orders_per_assigned_user": 0.100341,
+      "night_conversion_percent": 8.14,
+      "night_GMV_per_assigned_user": 48.15,
+      "night_variable_contribution_per_assigned_user": 3.84
+    },
+    {
+      "week_start": "2026-10-12",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1481,
+      "total_night_orders": 1779,
+      "night_orders_per_assigned_user": 0.085111,
+      "night_conversion_percent": 7.09,
+      "night_GMV_per_assigned_user": 40.43,
+      "night_variable_contribution_per_assigned_user": 5.26
+    },
+    {
+      "week_start": "2026-10-12",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1618,
+      "total_night_orders": 2012,
+      "night_orders_per_assigned_user": 0.095364,
+      "night_conversion_percent": 7.67,
+      "night_GMV_per_assigned_user": 45.09,
+      "night_variable_contribution_per_assigned_user": 3.51
+    },
+    {
+      "week_start": "2026-10-19",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1410,
+      "total_night_orders": 1652,
+      "night_orders_per_assigned_user": 0.079035,
+      "night_conversion_percent": 6.75,
+      "night_GMV_per_assigned_user": 37.31,
+      "night_variable_contribution_per_assigned_user": 4.87
+    },
+    {
+      "week_start": "2026-10-19",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1579,
+      "total_night_orders": 1908,
+      "night_orders_per_assigned_user": 0.090435,
+      "night_conversion_percent": 7.48,
+      "night_GMV_per_assigned_user": 42.98,
+      "night_variable_contribution_per_assigned_user": 3.37
+    },
+    {
+      "week_start": "2026-10-26",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1418,
+      "total_night_orders": 1675,
+      "night_orders_per_assigned_user": 0.080136,
+      "night_conversion_percent": 6.78,
+      "night_GMV_per_assigned_user": 38.03,
+      "night_variable_contribution_per_assigned_user": 4.96
+    },
+    {
+      "week_start": "2026-10-26",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1543,
+      "total_night_orders": 1863,
+      "night_orders_per_assigned_user": 0.088302,
+      "night_conversion_percent": 7.31,
+      "night_GMV_per_assigned_user": 42.08,
+      "night_variable_contribution_per_assigned_user": 3.31
+    },
+    {
+      "week_start": "2026-11-02",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1440,
+      "total_night_orders": 1703,
+      "night_orders_per_assigned_user": 0.081475,
+      "night_conversion_percent": 6.89,
+      "night_GMV_per_assigned_user": 38.85,
+      "night_variable_contribution_per_assigned_user": 5.1
+    },
+    {
+      "week_start": "2026-11-02",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1591,
+      "total_night_orders": 1934,
+      "night_orders_per_assigned_user": 0.091667,
+      "night_conversion_percent": 7.54,
+      "night_GMV_per_assigned_user": 43.88,
+      "night_variable_contribution_per_assigned_user": 3.47
+    },
+    {
+      "week_start": "2026-11-09",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1415,
+      "total_night_orders": 1711,
+      "night_orders_per_assigned_user": 0.081858,
+      "night_conversion_percent": 6.77,
+      "night_GMV_per_assigned_user": 38.77,
+      "night_variable_contribution_per_assigned_user": 5.05
+    },
+    {
+      "week_start": "2026-11-09",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1517,
+      "total_night_orders": 1856,
+      "night_orders_per_assigned_user": 0.08797,
+      "night_conversion_percent": 7.19,
+      "night_GMV_per_assigned_user": 41.54,
+      "night_variable_contribution_per_assigned_user": 3.22
+    },
+    {
+      "week_start": "2026-11-16",
+      "experiment_group": "control",
+      "assigned_users": 20902,
+      "users_with_night_orders": 1498,
+      "total_night_orders": 1761,
+      "night_orders_per_assigned_user": 0.08425,
+      "night_conversion_percent": 7.17,
+      "night_GMV_per_assigned_user": 40.31,
+      "night_variable_contribution_per_assigned_user": 5.31
+    },
+    {
+      "week_start": "2026-11-16",
+      "experiment_group": "free_delivery",
+      "assigned_users": 21098,
+      "users_with_night_orders": 1461,
+      "total_night_orders": 1777,
+      "night_orders_per_assigned_user": 0.084226,
+      "night_conversion_percent": 6.92,
+      "night_GMV_per_assigned_user": 40.1,
+      "night_variable_contribution_per_assigned_user": 3.14
+    }
+  ],
+  "refund_sensitivity": {
+    "primary_method": "original_order_cohort",
+    "processing_cutoff_ist": "2026-11-22T23:59:59+05:30",
+    "assumption": "Refunded GMV reduces goods gross-margin revenue at the configured gross-margin rate. Discount and delivery-fee reversals are not assumed.",
+    "gross_margin_rate": 0.22,
+    "cohort_method": {
+      "description": "Includes all refunds linked to original orders placed on or after launch, regardless of refund processing date.",
+      "refund_count": 5677,
+      "refunded_GMV": 1882781.03,
+      "refund_contribution_adjustment": 414211.83,
+      "contribution_before_refund_sensitivity": 13398800.33,
+      "contribution_after_refund_sensitivity": 12984588.5
+    },
+    "strict_processing_cutoff_method": {
+      "description": "Includes only refunds processed by 2026-11-22 23:59:59 IST and linked to original post-launch orders.",
+      "refund_count": 5641,
+      "refunded_GMV": 1869724.11,
+      "refund_contribution_adjustment": 411339.3,
+      "contribution_after_refund_sensitivity": 12987461.03
+    },
+    "late_processed_refunds": {
+      "refund_count": 36,
+      "refunded_GMV": 13056.92,
+      "additional_contribution_adjustment": 2872.52
+    },
+    "contribution_per_since_launch_order_after_primary_sensitivity": 74.74
+  },
+  "store_cost_audit": {
+    "night_enabled_stores": 16,
+    "nights_in_period": 56,
+    "store_nights": 896,
+    "zero_order_store_nights": 0,
+    "total_fixed_store_cost": 2060800.0,
+    "allocated_fixed_store_cost": 2060800.0,
+    "unallocated_fixed_store_cost": 0.0,
+    "night_orders_at_non_enabled_stores": 0,
+    "fixed_cost_reconciliation_difference": 0.0
+  },
+  "experiment_statistical_validation": {
+    "method": "Customer-level OLS with customer-clustered standard errors",
+    "panel": {
+      "assigned_customers": 42000,
+      "weeks": 8,
+      "observations": 336000
+    },
+    "weekly_interaction_tests": {
+      "night_orders": {
+        "wald_statistic": 67.262264,
+        "degrees_of_freedom": 7,
+        "p_value": 5.271816e-12,
+        "holm_adjusted_p_value": 3.1630896e-11
+      },
+      "night_contribution": {
+        "wald_statistic": 30.038317,
+        "degrees_of_freedom": 7,
+        "p_value": 9.34352e-05,
+        "holm_adjusted_p_value": 0.0001868704
+      }
+    },
+    "linear_treatment_trends": {
+      "night_orders": {
+        "weekly_treatment_gap_change": -0.0033747,
+        "confidence_interval_95": [
+          -0.0042539,
+          -0.0024954
+        ],
+        "p_value": 5.370434547468186e-14,
+        "holm_adjusted_p_value": 3.7593042e-13
+      },
+      "night_contribution": {
+        "weekly_treatment_gap_change_inr": -0.1530205,
+        "confidence_interval_95_inr": [
+          -0.2152284,
+          -0.0908127
+        ],
+        "p_value": 1.4271626922136743e-06,
+        "holm_adjusted_p_value": 4.2814881e-06
+      }
+    },
+    "holm_multiple_testing": {
+      "method": "Holm-Bonferroni",
+      "alpha": 0.05,
+      "number_of_tests": 8,
+      "scope": "The eight reported primary, secondary and exploratory tests listed in this validation section.",
+      "all_seven_significant_findings_remain_significant": true,
+      "conversion_remains_significant": false
+    },
+    "interpretation": [
+      "Night orders and night GMV per assigned user are higher in the free-delivery group.",
+      "Night variable contribution per assigned user is lower in the free-delivery group.",
+      "The weekly treatment effects vary significantly across the eight experiment weeks.",
+      "The estimated linear treatment-control gap declines over time for night orders and night contribution.",
+      "The linear trend is an average fitted trend and does not establish that every successive week declines.",
+      "Night conversion improvement is not statistically significant."
+    ]
+  }
+}
