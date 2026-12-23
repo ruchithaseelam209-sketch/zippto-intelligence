@@ -71,6 +71,9 @@
         "assigned_users": 20902,
         "users_with_night_orders": 4426,
         "total_night_orders": 13589,
+        "pooled_night_order_aov": 474.54,
+        "mean_customer_night_aov_among_purchasers": 474.34,
+        "median_customer_night_aov_among_purchasers": 454.0,
         "night_conversion_percent": 21.18,
         "night_orders_per_assigned_user": 0.650129,
         "night_GMV_per_assigned_user": 308.51,
@@ -81,6 +84,9 @@
         "assigned_users": 21098,
         "users_with_night_orders": 4542,
         "total_night_orders": 15754,
+        "pooled_night_order_aov": 475.54,
+        "mean_customer_night_aov_among_purchasers": 473.89,
+        "median_customer_night_aov_among_purchasers": 454.79,
         "night_conversion_percent": 21.53,
         "night_orders_per_assigned_user": 0.746706,
         "night_GMV_per_assigned_user": 355.09,
@@ -132,6 +138,22 @@
           -17.842137
         ],
         "welch_p_value": 4.880992627371461e-174
+      },
+      "night_aov_among_purchasers": {
+        "control_pooled_order_aov": 474.54,
+        "treatment_pooled_order_aov": 475.54,
+        "control_mean_customer_aov": 474.34,
+        "treatment_mean_customer_aov": 473.89,
+        "treatment_minus_control_mean_customer_aov": -0.45,
+        "confidence_interval_95_mean_customer_aov": [
+          -6.447982,
+          5.55794
+        ],
+        "confidence_interval_method": "Welch-Satterthwaite 95% CI",
+        "welch_p_value_exploratory_unadjusted": 0.8844623442198324,
+        "control_purchasers": 4426,
+        "treatment_purchasers": 4542,
+        "interpretation": "Conditional descriptive comparison among purchasers; not an unconditional causal effect. This exploratory test is not included in the existing Holm correction."
       },
       "night_conversion": {
         "control_conversion_percent": 21.18,
@@ -402,62 +424,319 @@
     "night_orders_at_non_enabled_stores": 0,
     "fixed_cost_reconciliation_difference": 0.0
   },
+  "city_hour_band_economics": {
+    "timezone": "Asia/Kolkata",
+    "population": "Cleaned delivered post-launch orders",
+    "hour_band_definitions": {
+      "00-03": "00:00-03:59 IST",
+      "04-05": "04:00-05:59 IST",
+      "06-21": "06:00-21:59 IST",
+      "22-23": "22:00-23:59 IST"
+    },
+    "city_hour_band": [
+      {
+        "city": "Bengaluru",
+        "hour_band": "00-03",
+        "orders": 10070,
+        "net_revenue": 1151934.28,
+        "rider_cost": 584060.0,
+        "variable_contribution": 497384.28,
+        "allocated_fixed_cost": 515200.0,
+        "fully_loaded_contribution": -17815.72,
+        "variable_contribution_per_order": 49.39,
+        "fully_loaded_contribution_per_order": -1.77
+      },
+      {
+        "city": "Bengaluru",
+        "hour_band": "04-05",
+        "orders": 0,
+        "net_revenue": 0.0,
+        "rider_cost": 0.0,
+        "variable_contribution": 0.0,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 0.0,
+        "variable_contribution_per_order": null,
+        "fully_loaded_contribution_per_order": null
+      },
+      {
+        "city": "Bengaluru",
+        "hour_band": "06-21",
+        "orders": 43722,
+        "net_revenue": 6073257.1,
+        "rider_cost": 1486548.0,
+        "variable_contribution": 4280655.1,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 4280655.1,
+        "variable_contribution_per_order": 97.91,
+        "fully_loaded_contribution_per_order": 97.91
+      },
+      {
+        "city": "Bengaluru",
+        "hour_band": "22-23",
+        "orders": 4957,
+        "net_revenue": 683333.26,
+        "rider_cost": 208194.0,
+        "variable_contribution": 440440.26,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 440440.26,
+        "variable_contribution_per_order": 88.85,
+        "fully_loaded_contribution_per_order": 88.85
+      },
+      {
+        "city": "Gurugram",
+        "hour_band": "00-03",
+        "orders": 5239,
+        "net_revenue": 590355.05,
+        "rider_cost": 303862.0,
+        "variable_contribution": 249820.05,
+        "allocated_fixed_cost": 515200.0,
+        "fully_loaded_contribution": -265379.95,
+        "variable_contribution_per_order": 47.68,
+        "fully_loaded_contribution_per_order": -50.65
+      },
+      {
+        "city": "Gurugram",
+        "hour_band": "04-05",
+        "orders": 0,
+        "net_revenue": 0.0,
+        "rider_cost": 0.0,
+        "variable_contribution": 0.0,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 0.0,
+        "variable_contribution_per_order": null,
+        "fully_loaded_contribution_per_order": null
+      },
+      {
+        "city": "Gurugram",
+        "hour_band": "06-21",
+        "orders": 23159,
+        "net_revenue": 3229644.89,
+        "rider_cost": 787406.0,
+        "variable_contribution": 2280125.89,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 2280125.89,
+        "variable_contribution_per_order": 98.46,
+        "fully_loaded_contribution_per_order": 98.46
+      },
+      {
+        "city": "Gurugram",
+        "hour_band": "22-23",
+        "orders": 2611,
+        "net_revenue": 363615.23,
+        "rider_cost": 109662.0,
+        "variable_contribution": 235676.23,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 235676.23,
+        "variable_contribution_per_order": 90.26,
+        "fully_loaded_contribution_per_order": 90.26
+      },
+      {
+        "city": "Hyderabad",
+        "hour_band": "00-03",
+        "orders": 5061,
+        "net_revenue": 580268.83,
+        "rider_cost": 293538.0,
+        "variable_contribution": 251303.83,
+        "allocated_fixed_cost": 515200.0,
+        "fully_loaded_contribution": -263896.17,
+        "variable_contribution_per_order": 49.65,
+        "fully_loaded_contribution_per_order": -52.14
+      },
+      {
+        "city": "Hyderabad",
+        "hour_band": "04-05",
+        "orders": 0,
+        "net_revenue": 0.0,
+        "rider_cost": 0.0,
+        "variable_contribution": 0.0,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 0.0,
+        "variable_contribution_per_order": null,
+        "fully_loaded_contribution_per_order": null
+      },
+      {
+        "city": "Hyderabad",
+        "hour_band": "06-21",
+        "orders": 23025,
+        "net_revenue": 3195334.39,
+        "rider_cost": 782850.0,
+        "variable_contribution": 2251309.39,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 2251309.39,
+        "variable_contribution_per_order": 97.78,
+        "fully_loaded_contribution_per_order": 97.78
+      },
+      {
+        "city": "Hyderabad",
+        "hour_band": "22-23",
+        "orders": 2556,
+        "net_revenue": 358783.62,
+        "rider_cost": 107352.0,
+        "variable_contribution": 233539.62,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 233539.62,
+        "variable_contribution_per_order": 91.37,
+        "fully_loaded_contribution_per_order": 91.37
+      },
+      {
+        "city": "Mumbai",
+        "hour_band": "00-03",
+        "orders": 8973,
+        "net_revenue": 1014023.42,
+        "rider_cost": 520434.0,
+        "variable_contribution": 430778.42,
+        "allocated_fixed_cost": 515200.0,
+        "fully_loaded_contribution": -84421.58,
+        "variable_contribution_per_order": 48.01,
+        "fully_loaded_contribution_per_order": -9.41
+      },
+      {
+        "city": "Mumbai",
+        "hour_band": "04-05",
+        "orders": 0,
+        "net_revenue": 0.0,
+        "rider_cost": 0.0,
+        "variable_contribution": 0.0,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 0.0,
+        "variable_contribution_per_order": null,
+        "fully_loaded_contribution_per_order": null
+      },
+      {
+        "city": "Mumbai",
+        "hour_band": "06-21",
+        "orders": 39821,
+        "net_revenue": 5531511.87,
+        "rider_cost": 1353914.0,
+        "variable_contribution": 3898850.87,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 3898850.87,
+        "variable_contribution_per_order": 97.91,
+        "fully_loaded_contribution_per_order": 97.91
+      },
+      {
+        "city": "Mumbai",
+        "hour_band": "22-23",
+        "orders": 4532,
+        "net_revenue": 631784.4,
+        "rider_cost": 190344.0,
+        "variable_contribution": 409716.4,
+        "allocated_fixed_cost": 0.0,
+        "fully_loaded_contribution": 409716.4,
+        "variable_contribution_per_order": 90.41,
+        "fully_loaded_contribution_per_order": 90.41
+      }
+    ],
+    "totals_by_hour_band": [
+      {
+        "hour_band": "00-03",
+        "orders": 29343,
+        "variable_contribution": 1429286.57,
+        "fully_loaded_contribution": -631513.43
+      },
+      {
+        "hour_band": "04-05",
+        "orders": 0,
+        "variable_contribution": 0.0,
+        "fully_loaded_contribution": 0.0
+      },
+      {
+        "hour_band": "06-21",
+        "orders": 129727,
+        "variable_contribution": 12710941.25,
+        "fully_loaded_contribution": 12710941.25
+      },
+      {
+        "hour_band": "22-23",
+        "orders": 14656,
+        "variable_contribution": 1319372.51,
+        "fully_loaded_contribution": 1319372.51
+      }
+    ],
+    "total_orders": 173726
+  },
   "experiment_statistical_validation": {
-    "method": "Customer-level OLS with customer-clustered standard errors",
+    "method": "Customer fixed-effects OLS with customer-clustered standard errors and week fixed effects",
     "panel": {
       "assigned_customers": 42000,
       "weeks": 8,
-      "observations": 336000
+      "observations": 336000,
+      "zero_order_customer_weeks": 311710
     },
     "weekly_interaction_tests": {
       "night_orders": {
-        "wald_statistic": 67.262264,
+        "wald_statistic": 67.26266481124019,
         "degrees_of_freedom": 7,
-        "p_value": 5.271816e-12,
-        "holm_adjusted_p_value": 3.1630896e-11
+        "p_value": 5.270836790795973e-12,
+        "holm_adjusted_p_value": 3.162502074477584e-11,
+        "significant_after_holm": true
       },
       "night_contribution": {
-        "wald_statistic": 30.038317,
+        "wald_statistic": 30.038495824316517,
         "degrees_of_freedom": 7,
-        "p_value": 9.34352e-05,
-        "holm_adjusted_p_value": 0.0001868704
+        "p_value": 9.342814513296963e-05,
+        "holm_adjusted_p_value": 0.00018685629026593927,
+        "significant_after_holm": true
       }
     },
     "linear_treatment_trends": {
       "night_orders": {
-        "weekly_treatment_gap_change": -0.0033747,
+        "weekly_treatment_gap_change": -0.00337465966038988,
         "confidence_interval_95": [
-          -0.0042539,
-          -0.0024954
+          -0.00425390437914601,
+          -0.0024954149416337498
         ],
-        "p_value": 5.370434547468186e-14,
-        "holm_adjusted_p_value": 3.7593042e-13
+        "p_value": 5.369514645346245e-14,
+        "holm_adjusted_p_value": 3.7586602517423715e-13,
+        "significant_after_holm": true
       },
       "night_contribution": {
-        "weekly_treatment_gap_change_inr": -0.1530205,
+        "weekly_treatment_gap_change_inr": -0.1530205447377259,
         "confidence_interval_95_inr": [
-          -0.2152284,
-          -0.0908127
+          -0.21522819469330617,
+          -0.09081289478214562
         ],
-        "p_value": 1.4271626922136743e-06,
-        "holm_adjusted_p_value": 4.2814881e-06
+        "p_value": 1.4270600224128209e-06,
+        "holm_adjusted_p_value": 4.281180067238462e-06,
+        "significant_after_holm": true
+      }
+    },
+    "primary_experiment_tests": {
+      "night_orders": {
+        "p_value": 1.6609750493178342e-10,
+        "holm_adjusted_p_value": 8.304875246589172e-10,
+        "significant_after_holm": true
+      },
+      "night_gmv": {
+        "p_value": 3.4732845146968095e-10,
+        "holm_adjusted_p_value": 1.3893138058787238e-09,
+        "significant_after_holm": true
+      },
+      "night_variable_contribution": {
+        "p_value": 5.502783936402812e-48,
+        "holm_adjusted_p_value": 4.402227149122249e-47,
+        "significant_after_holm": true
+      },
+      "night_conversion": {
+        "p_value": 0.3772794577213896,
+        "holm_adjusted_p_value": 0.3772794577213896,
+        "significant_after_holm": false
       }
     },
     "holm_multiple_testing": {
       "method": "Holm-Bonferroni",
       "alpha": 0.05,
       "number_of_tests": 8,
-      "scope": "The eight reported primary, secondary and exploratory tests listed in this validation section.",
-      "all_seven_significant_findings_remain_significant": true,
-      "conversion_remains_significant": false
+      "scope": "Four experiment-level tests and four weekly statistical tests.",
+      "significant_tests": 7,
+      "non_significant_tests": 1
     },
     "interpretation": [
-      "Night orders and night GMV per assigned user are higher in the free-delivery group.",
-      "Night variable contribution per assigned user is lower in the free-delivery group.",
-      "The weekly treatment effects vary significantly across the eight experiment weeks.",
-      "The estimated linear treatment-control gap declines over time for night orders and night contribution.",
-      "The linear trend is an average fitted trend and does not establish that every successive week declines.",
-      "Night conversion improvement is not statistically significant."
+      "Night orders and night GMV are evaluated per assigned user.",
+      "Night variable contribution is evaluated per assigned user.",
+      "Conversion is not statistically significant unless its adjusted p-value is below 0.05.",
+      "Weekly interaction tests assess whether treatment effects vary across experiment weeks.",
+      "Linear trends estimate the weekly change in the treatment-control gap."
     ]
   }
 }

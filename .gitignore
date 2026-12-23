@@ -19,3 +19,22 @@ reports/*before*.json
 .streamlit/
 
 reports/*pre_regeneration*
+
+# Local development backups
+backups/
+final_safety_backups/
+# Dashboard test logs
+dashboard_final_test.log
+dashboard_final_test_error.log
+dashboard_smoke_test.log
+dashboard_smoke_test_error.log
+# Temporary dashboard backups
+dashboard/*.bak
+dashboard/*before*.py
+# Temporary source backups
+src/*.bak
+# Temporary report backups
+reports/*before*.pdf
+
+# Temporary root-level configuration backups
+.gitignore.before_cleanup_*.bak

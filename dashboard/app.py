@@ -1,10 +1,19 @@
-﻿from pathlib import Path
+from pathlib import Path
+from datetime import timedelta
 import json
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.ask_your_data import load_sources, answer_question, resolve_follow_up_question
 
 
 # ============================================================
@@ -17,6 +26,12 @@ PROCESSED = ROOT / "data" / "processed"
 
 RESULTS_FILE = REPORTS / "business_results.json"
 AUDIT_FILE = PROCESSED / "data_quality_audit.json"
+ORDERS_FILE = PROCESSED / "orders_clean.csv"
+REFUNDS_FILE = PROCESSED / "refunds_clean.csv"
+STORES_FILE = PROCESSED / "stores_clean.csv"
+RIDER_FILE = ROOT / "data" / "cost_rider_by_hour.csv"
+COSTS_FILE = ROOT / "data" / "cost_sheet.json"
+LAUNCH_DATE = pd.Timestamp("2026-09-28", tz="Asia/Kolkata")
 
 st.set_page_config(
     page_title="Zippto Intelligence",
@@ -24,6 +39,86 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+
+# ZIPPTO DARK DATE RANGE TEXT
+st.markdown("""
+<style>
+/* Make selected date range clearly visible */
+[data-testid="stSidebar"] [data-testid="stAlert"] p {
+    color: #111827 !important;
+    font-weight: 750 !important;
+    font-size: 15px !important;
+}
+
+/* Keep date range text dark across nested elements */
+[data-testid="stSidebar"] [data-testid="stAlert"] [data-testid="stMarkdownContainer"] * {
+    color: #111827 !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+
+
+# ZIPPTO DARK BUTTON THEME
+st.markdown("""
+<style>
+
+/* ALL DASHBOARD BUTTONS */
+.stButton > button,
+.stDownloadButton > button,
+[data-testid="stFormSubmitButton"] button,
+[data-testid="stBaseButton-secondary"],
+[data-testid="stBaseButton-primary"] {
+    background: #064E3B !important;
+    color: #FFFFFF !important;
+    border: 1px solid #065F46 !important;
+    border-radius: 9px !important;
+    font-weight: 650 !important;
+    min-height: 42px !important;
+    box-shadow: 0 2px 6px rgba(15, 35, 55, 0.16) !important;
+    transition: all 0.18s ease-in-out !important;
+}
+
+/* FORCE VISIBLE BUTTON TEXT AND ICONS */
+.stButton > button *,
+.stDownloadButton > button *,
+[data-testid="stFormSubmitButton"] button * {
+    color: #FFFFFF !important;
+}
+
+/* HOVER */
+.stButton > button:hover,
+.stDownloadButton > button:hover,
+[data-testid="stFormSubmitButton"] button:hover,
+[data-testid="stBaseButton-secondary"]:hover,
+[data-testid="stBaseButton-primary"]:hover {
+    background: #047857 !important;
+    color: #FFFFFF !important;
+    border-color: #047857 !important;
+    transform: translateY(-1px);
+}
+
+/* KEYBOARD FOCUS */
+.stButton > button:focus-visible,
+.stDownloadButton > button:focus-visible {
+    outline: 3px solid #38BDF8 !important;
+    outline-offset: 2px !important;
+}
+
+/* DISABLED BUTTONS */
+.stButton > button:disabled,
+.stDownloadButton > button:disabled {
+    background: #64748B !important;
+    color: #E2E8F0 !important;
+    opacity: 0.75 !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
 
 # ============================================================
 # CORPORATE VISUAL THEME
@@ -38,7 +133,10 @@ st.markdown("""
 .block-container {
     padding-top: 2rem;
     padding-bottom: 3rem;
-    max-width: 1500px;
+    max-width: 100%;
+    width: 100%;
+    padding-left: 2rem;
+    padding-right: 2rem;
 }
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg, #10243A, #173B56);
@@ -62,7 +160,7 @@ h1, h2, h3 {
     box-shadow: 0 2px 8px rgba(16,36,58,0.05);
 }
 [data-testid="stMetricLabel"] {
-    color: #60758B !important;
+    color: #26384A !important;
     font-weight: 600 !important;
 }
 [data-testid="stMetricValue"] {
@@ -110,7 +208,10 @@ st.markdown("""
 }
 
 .block-container {
-    max-width: 1500px;
+    max-width: 100%;
+    width: 100%;
+    padding-left: 2rem;
+    padding-right: 2rem;
     padding-top: 2rem;
     padding-bottom: 3rem;
 }
@@ -133,6 +234,105 @@ st.markdown("""
 
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     color: #B9CCDB !important;
+}
+
+
+
+/* DATE PICKER VISIBILITY FIX */
+[data-baseweb="popover"] {
+    background: #FFFFFF !important;
+}
+
+[data-baseweb="calendar"],
+[data-baseweb="calendar"] *,
+[data-baseweb="datepicker"],
+[data-baseweb="datepicker"] * {
+    color: #064E3B !important;
+}
+
+[data-baseweb="calendar"] button,
+[data-baseweb="datepicker"] button {
+    color: #064E3B !important;
+}
+
+[data-baseweb="calendar"] button:hover {
+    background: #DDF3F1 !important;
+}
+
+[data-baseweb="calendar"] [aria-selected="true"] {
+    background: #087F8C !important;
+    color: #FFFFFF !important;
+}
+
+[data-testid="stDateInput"] input {
+    background: #FFFFFF !important;
+    color: #064E3B !important;
+    -webkit-text-fill-color: #064E3B !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stDateInput"] svg {
+    fill: #064E3B !important;
+    color: #064E3B !important;
+}
+
+/* PROFESSIONAL TYPOGRAPHY AND NAVIGATION */
+
+/* Larger navigation items */
+[data-testid="stSidebar"] [role="radiogroup"] {
+    gap: 10px !important;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    min-height: 56px !important;
+    padding: 15px 17px !important;
+    margin: 5px 0 !important;
+    border-radius: 11px !important;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label p,
+[data-testid="stSidebar"] [role="radiogroup"] label span {
+    font-size: 16px !important;
+    font-weight: 650 !important;
+    line-height: 1.5 !important;
+}
+
+/* Larger, clearer typed text */
+[data-testid="stSidebar"] input,
+[data-testid="stSidebar"] textarea {
+    font-family: Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    line-height: 1.6 !important;
+    color: #064E3B !important;
+    -webkit-text-fill-color: #064E3B !important;
+    caret-color: #087F8C !important;
+    background: #FFFFFF !important;
+}
+
+/* Larger filter labels */
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+    font-size: 14px !important;
+    font-weight: 650 !important;
+}
+
+/* Dropdown selected text */
+[data-testid="stSidebar"] [data-baseweb="select"] {
+    font-size: 15px !important;
+}
+
+/* More comfortable input height */
+[data-testid="stSidebar"] [data-baseweb="input"] > div {
+    min-height: 48px !important;
+    border-radius: 9px !important;
+}
+
+/* Better placeholder visibility */
+[data-testid="stSidebar"] input::placeholder {
+    color: #718096 !important;
+    -webkit-text-fill-color: #718096 !important;
+    opacity: 1 !important;
 }
 
 /* NAVIGATION */
@@ -199,7 +399,7 @@ h2 {
 }
 
 [data-testid="stMetricLabel"] {
-    color: #62778C !important;
+    color: #26384A !important;
     font-size: 0.85rem !important;
     font-weight: 650 !important;
 }
@@ -208,6 +408,41 @@ h2 {
     color: #142D4E !important;
     font-size: 1.65rem !important;
     font-weight: 750 !important;
+}
+
+
+/* MULTISELECT SEARCH VISIBILITY FIX */
+[data-testid="stSidebar"] [data-baseweb="select"] input {
+    color: #064E3B !important;
+    -webkit-text-fill-color: #064E3B !important;
+    caret-color: #064E3B !important;
+    background: #FFFFFF !important;
+}
+
+[data-testid="stSidebar"] [data-baseweb="select"] input::placeholder {
+    color: #718096 !important;
+    -webkit-text-fill-color: #718096 !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSidebar"] [data-baseweb="popover"],
+[data-testid="stSidebar"] [role="listbox"],
+[data-testid="stSidebar"] [role="option"] {
+    background-color: #FFFFFF !important;
+    color: #064E3B !important;
+}
+
+[data-testid="stSidebar"] [role="option"] *,
+[data-testid="stSidebar"] [role="listbox"] * {
+    color: #064E3B !important;
+}
+
+[data-testid="stSidebar"] [data-baseweb="tag"] {
+    background-color: #DDF3F1 !important;
+}
+
+[data-testid="stSidebar"] [data-baseweb="tag"] * {
+    color: #075D6C !important;
 }
 
 /* SELECTBOX AND INPUTS */
@@ -230,7 +465,7 @@ div[data-baseweb="input"] > div {
 
 .stTextInput input,
 .stNumberInput input {
-    color: #17324D;
+    color: #064E3B;
 }
 
 /* BUTTONS */
@@ -299,7 +534,7 @@ hr {
 }
 
 .stCaption {
-    color: #65798D;
+    color: #34495E;
 }
 
 /* FOCUS ACCESSIBILITY */
@@ -311,6 +546,32 @@ hr {
 /* FOOTER */
 footer {
     visibility: hidden;
+}
+
+
+/* FORCE SELECTED DATE TEXT TO BE VISIBLE */
+[data-testid="stDateInput"] input,
+[data-testid="stDateInput"] input[type="text"],
+[data-testid="stDateInput"] [data-baseweb="input"] input {
+    color: #064E3B !important;
+    -webkit-text-fill-color: #064E3B !important;
+    opacity: 1 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    background-color: #FFFFFF !important;
+}
+
+[data-testid="stDateInput"] [data-baseweb="input"] {
+    background-color: #FFFFFF !important;
+}
+
+[data-testid="stDateInput"] [data-baseweb="input"] > div {
+    background-color: #FFFFFF !important;
+}
+
+[data-testid="stDateInput"] svg {
+    color: #064E3B !important;
+    fill: #064E3B !important;
 }
 
 </style>
@@ -363,6 +624,191 @@ stats = results["experiment_statistical_validation"]
 
 weekly = pd.DataFrame(results["weekly_experiment_trend"])
 
+# ============================================================
+# CLEANED DATA AND UNIT ECONOMICS
+# ============================================================
+
+for required_file in [
+    ORDERS_FILE, REFUNDS_FILE, STORES_FILE,
+    RIDER_FILE, COSTS_FILE
+]:
+    if not required_file.exists():
+        st.error(f"Required project file missing: {required_file.name}")
+        st.stop()
+
+
+@st.cache_data
+def load_operational_data():
+    orders = pd.read_csv(ORDERS_FILE)
+    refunds = pd.read_csv(REFUNDS_FILE)
+    stores = pd.read_csv(STORES_FILE)
+    rider = pd.read_csv(RIDER_FILE)
+
+    with open(COSTS_FILE, encoding="utf-8") as f:
+        costs = json.load(f)
+
+    orders["created_at"] = pd.to_datetime(
+        orders["created_at"], utc=True
+    ).dt.tz_convert("Asia/Kolkata")
+
+    refunds["original_created_at"] = pd.to_datetime(
+        refunds["original_created_at"], utc=True
+    ).dt.tz_convert("Asia/Kolkata")
+
+    orders["since_launch"] = orders["since_launch"].astype(bool)
+    stores["night_enabled"] = stores["night_enabled"].astype(bool)
+
+    rider_map = rider.set_index("hour")["rider_cost_per_order"]
+    orders["rider_cost"] = orders["hour"].map(rider_map)
+
+    if orders["rider_cost"].isna().any():
+        raise ValueError("Rider cost missing for one or more order hours.")
+
+    orders["net_revenue_before_refunds"] = (
+        costs["gross_margin_on_goods"]
+        * (orders["gmv"] - orders["discount"])
+        + orders["delivery_fee"]
+    )
+
+    orders["variable_contribution"] = (
+        orders["net_revenue_before_refunds"]
+        - orders["rider_cost"]
+        - costs["packaging_cost_per_order"]
+    )
+
+    orders["allocated_store_cost"] = 0.0
+
+    night = orders.loc[
+        orders["since_launch"]
+        & (orders["period"] == "Night")
+    ].copy()
+
+    night_stores = stores.loc[
+        stores["night_enabled"],
+        ["store_id", "city"]
+    ].copy()
+
+    if night.empty or night_stores.empty:
+        raise ValueError("Night orders or enabled stores are missing.")
+
+    calendar = pd.date_range(
+        LAUNCH_DATE.normalize(),
+        night["created_at"].max().normalize(),
+        freq="D",
+        tz="Asia/Kolkata"
+    )
+
+    grid = (
+        night_stores.assign(_k=1)
+        .merge(
+            pd.DataFrame({"night_date": calendar, "_k": 1}),
+            on="_k"
+        )
+        .drop(columns="_k")
+    )
+
+    night["night_date"] = night["created_at"].dt.normalize()
+
+    counts = (
+        night.groupby(["store_id", "night_date"])
+        .size()
+        .rename("orders_in_store_night")
+        .reset_index()
+    )
+
+    grid = grid.merge(
+        counts,
+        on=["store_id", "night_date"],
+        how="left",
+        validate="one_to_one"
+    )
+
+    grid["orders_in_store_night"] = (
+        grid["orders_in_store_night"].fillna(0).astype(int)
+    )
+
+    grid["fixed_store_cost"] = (
+        costs["night_store_cost_per_store_per_night_inr"]
+    )
+
+    enabled_ids = set(night_stores["store_id"])
+
+    non_enabled = night.loc[
+        ~night["store_id"].isin(enabled_ids)
+    ]
+
+    if not non_enabled.empty:
+        raise ValueError("Night orders found at non-enabled stores.")
+
+    night = night.merge(
+        grid[["store_id", "night_date", "orders_in_store_night"]],
+        on=["store_id", "night_date"],
+        how="left",
+        validate="many_to_one"
+    )
+
+    night["allocated_store_cost"] = (
+        costs["night_store_cost_per_store_per_night_inr"]
+        / night["orders_in_store_night"]
+    )
+
+    allocation = night.set_index("order_id")["allocated_store_cost"]
+
+    orders["allocated_store_cost"] = (
+        orders["order_id"].map(allocation).fillna(0.0)
+    )
+
+    orders["fully_loaded_contribution"] = (
+        orders["variable_contribution"]
+        - orders["allocated_store_cost"]
+    )
+
+    total_fixed = float(grid["fixed_store_cost"].sum())
+
+    allocated_fixed = float(
+        grid.loc[
+            grid["orders_in_store_night"] > 0,
+            "fixed_store_cost"
+        ].sum()
+    )
+
+    zero_order_cost = float(
+        grid.loc[
+            grid["orders_in_store_night"] == 0,
+            "fixed_store_cost"
+        ].sum()
+    )
+
+    if abs(total_fixed - allocated_fixed - zero_order_cost) > 0.01:
+        raise ValueError("Fixed-cost reconciliation failed.")
+
+    return orders, refunds, stores, rider, costs, grid, {
+        "total_fixed_store_cost": total_fixed,
+        "allocated_fixed_store_cost": allocated_fixed,
+        "unallocated_fixed_store_cost": zero_order_cost,
+        "zero_order_store_nights": int(
+            (grid["orders_in_store_night"] == 0).sum()
+        )
+    }
+
+
+try:
+    (
+        operational_orders,
+        operational_refunds,
+        operational_stores,
+        operational_rider,
+        operational_costs,
+        operational_store_grid,
+        operational_store_audit
+    ) = load_operational_data()
+
+except Exception as exc:
+    st.error(f"Operational data validation failed: {exc}")
+    st.stop()
+
+
+
 money = lambda x: f"₹{x:,.2f}"
 percent = lambda x: f"{x:.2f}%"
 
@@ -406,16 +852,681 @@ section = st.sidebar.radio(
         "Statistical Validation",
         "Refund Analysis",
         "Store Economics",
-        "Data Quality"
+        "Data Quality",
+        "Ask Your Data"
     ]
 )
 
+
+# ============================================================
+
+# ============================================================
+
+# ============================================================
+# AI SMART ANALYTICS PANEL
+# ============================================================
+
 st.sidebar.divider()
-st.sidebar.caption("Zippto Intelligence | Analytical Dashboard")
-st.sidebar.caption("Source: Validated project analysis")
+
+st.sidebar.markdown(
+    """
+    <div style="
+        background:linear-gradient(120deg,#087F8C,#164E63);
+        padding:16px;
+        border-radius:11px;
+        margin-bottom:12px;
+    ">
+        <div style="color:#A7F3E8;font-size:11px;
+                    font-weight:700;letter-spacing:1.5px;">
+            BUSINESS INTELLIGENCE
+        </div>
+        <div style="color:white;font-size:20px;
+                    font-weight:750;margin-top:5px;">
+            Smart Analytics
+        </div>
+        <div style="color:#D9F2F0;font-size:12px;margin-top:5px;">
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+# Strong input visibility rules.
+st.sidebar.markdown(
+    """
+    <style>
+    [data-testid="stSidebar"] input,
+    [data-testid="stSidebar"] textarea {
+        color: #064E3B !important;
+        -webkit-text-fill-color: #064E3B !important;
+        caret-color: #087F8C !important;
+        background-color: #FFFFFF !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stSidebar"] input::placeholder {
+        color: #718096 !important;
+        -webkit-text-fill-color: #718096 !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stSidebar"] [data-baseweb="select"] span {
+        color: #064E3B !important;
+        -webkit-text-fill-color: #064E3B !important;
+    }
+
+    [data-testid="stSidebar"] [data-baseweb="tag"] {
+        background-color: #DDF3F1 !important;
+    }
+
+    [data-testid="stSidebar"] [data-baseweb="tag"] span {
+        color: #075D6C !important;
+        -webkit-text-fill-color: #075D6C !important;
+    }
+
+    [data-baseweb="popover"] [role="option"] {
+        color: #064E3B !important;
+        background-color: #FFFFFF !important;
+    }
+
+/* ============================================================
+   ZIPPTO ? HIGH CONTRAST METRICS AND READABLE TEXT
+   ============================================================ */
+
+/* Sidebar KPI card: white background with dark readable text */
+[data-testid="stSidebar"] [data-testid="stMetric"] {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-left: 4px solid #087F8C !important;
+    border-radius: 10px !important;
+    padding: 14px !important;
+}
+
+/* Sidebar KPI labels */
+[data-testid="stSidebar"] [data-testid="stMetricLabel"],
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] * {
+    color: #26384A !important;
+    -webkit-text-fill-color: #26384A !important;
+    font-weight: 700 !important;
+}
+
+/* Sidebar KPI values */
+[data-testid="stSidebar"] [data-testid="stMetricValue"],
+[data-testid="stSidebar"] [data-testid="stMetricValue"] * {
+    color: #10243A !important;
+    -webkit-text-fill-color: #10243A !important;
+    font-weight: 800 !important;
+}
+
+/* Main dashboard text */
+.stApp [data-testid="stMarkdownContainer"] p {
+    color: #26384A;
+}
+
+/* Main dashboard captions */
+.stApp .stCaption,
+.stApp [data-testid="stCaptionContainer"] {
+    color: #34495E !important;
+}
+
+/* Main dashboard metric labels */
+.stApp [data-testid="stMetricLabel"],
+.stApp [data-testid="stMetricLabel"] * {
+    color: #26384A !important;
+    -webkit-text-fill-color: #26384A !important;
+    font-weight: 700 !important;
+}
+
+/* Main dashboard metric values */
+.stApp [data-testid="stMetricValue"],
+.stApp [data-testid="stMetricValue"] * {
+    color: #10243A !important;
+    -webkit-text-fill-color: #10243A !important;
+    font-weight: 800 !important;
+}
+
+</style>
+    """,
+    unsafe_allow_html=True
+)
+
+since_launch_orders = operational_orders.loc[
+    operational_orders["since_launch"]
+].copy()
+
+min_date = since_launch_orders["created_at"].min().date()
+max_date = since_launch_orders["created_at"].max().date()
+
+HOUR_BANDS = {
+    "Night (00:00?03:59)": (0, 3),
+    "Early Morning (04:00?05:59)": (4, 5),
+    "Day (06:00?21:59)": (6, 21),
+    "Late Evening (22:00?23:59)": (22, 23),
+}
+
+available_cities = sorted(
+    since_launch_orders["city"].dropna().unique().tolist()
+)
+
+# Indian geographical scope: all states and union territories.
+india_regions = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+    "Chhattisgarh", "Goa", "Gujarat", "Haryana",
+    "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
+    "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Punjab",
+    "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana",
+    "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+    "Andaman and Nicobar Islands", "Chandigarh",
+    "Dadra and Nagar Haveli and Daman and Diu",
+    "Delhi", "Jammu and Kashmir", "Ladakh",
+    "Lakshadweep", "Puducherry"
+]
+
+city_to_state = {
+    "Bengaluru": "Karnataka",
+    "Gurugram": "Haryana",
+    "Hyderabad": "Telangana",
+    "Mumbai": "Maharashtra"
+}
+
+# ------------------------------------------------------------
+# INITIAL SESSION STATE
+# ------------------------------------------------------------
+
+if "smart_hour_bands" not in st.session_state:
+    st.session_state["smart_hour_bands"] = list(HOUR_BANDS.keys())
+
+if "smart_week_starts" not in st.session_state:
+    st.session_state["smart_week_starts"] = []
+
+if "smart_experiment_groups" not in st.session_state:
+    st.session_state["smart_experiment_groups"] = []
+
+if "smart_states_v2" not in st.session_state:
+    st.session_state["smart_states_v2"] = []
+
+if "smart_period" not in st.session_state:
+    st.session_state["smart_period"] = "All"
+
+if "smart_dates" not in st.session_state:
+    st.session_state["smart_dates"] = (min_date, max_date)
+
+_initial_dates = st.session_state["smart_dates"]
+
+if not isinstance(_initial_dates, (tuple, list)):
+    _initial_dates = (_initial_dates, _initial_dates)
+
+if len(_initial_dates) == 1:
+    _initial_dates = (_initial_dates[0], _initial_dates[0])
+
+if "smart_start_date_v3" not in st.session_state:
+    st.session_state["smart_start_date_v3"] = _initial_dates[0]
+
+if "smart_end_date_v3" not in st.session_state:
+    st.session_state["smart_end_date_v3"] = _initial_dates[1]
+
+if "smart_date_preset" not in st.session_state:
+    st.session_state["smart_date_preset"] = "Since Launch"
+
+# ------------------------------------------------------------
+# CALLBACKS
+# ------------------------------------------------------------
+
+def update_smart_date_preset():
+
+    preset_value = st.session_state["smart_date_preset"]
+
+    if preset_value == "Since Launch":
+        start, end = min_date, max_date
+
+    elif preset_value == "Last 7 Days":
+        start = max(min_date, max_date - timedelta(days=6))
+        end = max_date
+
+    elif preset_value == "Last 30 Days":
+        start = max(min_date, max_date - timedelta(days=29))
+        end = max_date
+
+    else:
+        return
+
+    st.session_state["smart_start_date_v3"] = start
+    st.session_state["smart_end_date_v3"] = end
+    st.session_state["smart_dates"] = (start, end)
+
+
+def mark_custom_date():
+    st.session_state["smart_date_preset"] = "Custom"
+
+
+def reset_smart_filters():
+
+    st.session_state["smart_states_v2"] = []
+    st.session_state["smart_hour_bands"] = list(HOUR_BANDS.keys())
+    st.session_state["smart_week_starts"] = []
+    st.session_state["smart_experiment_groups"] = []
+    st.session_state["smart_period"] = "All"
+    st.session_state["smart_dates"] = (min_date, max_date)
+    st.session_state["smart_start_date_v3"] = min_date
+    st.session_state["smart_end_date_v3"] = max_date
+    st.session_state["smart_date_preset"] = "Since Launch"
+# ------------------------------------------------------------
+# ------------------------------------------------------------
+# DATE FILTERS
+# ------------------------------------------------------------
+
+st.sidebar.divider()
+st.sidebar.markdown("#### 1. Analysis period")
+
+st.sidebar.selectbox(
+    "Choose date preset",
+    [
+        "Since Launch",
+        "Last 7 Days",
+        "Last 30 Days",
+        "Custom"
+    ],
+    key="smart_date_preset",
+    on_change=update_smart_date_preset
+)
+
+st.sidebar.caption(
+    f"Available data: {min_date} to {max_date}"
+)
+
+
+
+
+st.sidebar.markdown("**Selected date range**")
+
+# Use styled dropdowns instead of native date inputs.
+# This ensures selected dates remain readable in the sidebar.
+
+date_options = [
+    min_date + timedelta(days=offset)
+    for offset in range((max_date - min_date).days + 1)
+]
+
+st.sidebar.selectbox(
+    "Start Date",
+    options=date_options,
+    key="smart_start_date_v3",
+    format_func=lambda d: d.strftime("%d %b %Y"),
+    on_change=mark_custom_date
+)
+
+st.sidebar.selectbox(
+    "End Date",
+    options=date_options,
+    key="smart_end_date_v3",
+    format_func=lambda d: d.strftime("%d %b %Y"),
+    on_change=mark_custom_date
+)
+
+# Keep the existing dashboard date-filter interface synchronized.
+st.session_state["smart_dates"] = (
+    st.session_state["smart_start_date_v3"],
+    st.session_state["smart_end_date_v3"]
+)
+
+# SELECTED DATE RANGE - NATIVE STREAMLIT DISPLAY
+
+_visible_start = min(
+    st.session_state["smart_start_date_v3"],
+    st.session_state["smart_end_date_v3"]
+)
+
+_visible_end = max(
+    st.session_state["smart_start_date_v3"],
+    st.session_state["smart_end_date_v3"]
+)
+
+st.sidebar.markdown("**ACTIVE DATE RANGE**")
+
+st.sidebar.info(
+    f"{_visible_start.strftime('%d %b %Y')} "
+    f"? "
+    f"{_visible_end.strftime('%d %b %Y')}"
+)
+
+
+# ------------------------------------------------------------
+# GEOGRAPHICAL FILTER
+# ------------------------------------------------------------
+
+st.sidebar.divider()
+st.sidebar.markdown("#### 2. Geographic scope")
+
+st.sidebar.multiselect(
+    "Select Indian states / UTs",
+    options=india_regions,
+    key="smart_states_v2",
+    help="Select one or more Indian states or Union Territories."
+)
+
+selected_states = st.session_state["smart_states_v2"]
+
+selected_cities = (
+    available_cities.copy()
+    if not selected_states
+    else [
+        city for city in available_cities
+        if city_to_state.get(city) in selected_states
+    ]
+)
+
+st.sidebar.caption(
+    f"Available dataset cities: {len(selected_cities)} / {len(available_cities)}"
+)
+
+# ------------------------------------------------------------
+# PERIOD FILTER
+# ------------------------------------------------------------
+
+st.sidebar.divider()
+st.sidebar.markdown("#### 3. Order segment")
+
+st.sidebar.selectbox(
+    "Select order period",
+    ["All", "Night", "Day"],
+    key="smart_period"
+)
+
+st.sidebar.markdown("**Hour-of-day bands**")
+
+st.sidebar.multiselect(
+    "Select hour bands",
+    options=list(HOUR_BANDS.keys()),
+    key="smart_hour_bands",
+    help=(
+        "Filter orders using their local India Standard Time hour. "
+        "All bands are selected by default."
+    )
+)
+
+
+# WEEK FILTER
+_week_dates = pd.to_datetime(
+    since_launch_orders["created_at"], errors="coerce"
+)
+
+# Preserve local IST calendar dates before weekly period conversion.
+if getattr(_week_dates.dt, "tz", None) is not None:
+    _week_dates = _week_dates.dt.tz_localize(None)
+
+_week_starts = sorted(
+    _week_dates.dropna()
+    .dt.to_period("W-SUN")
+    .dt.start_time
+    .dt.date
+    .unique()
+)
+
+st.sidebar.markdown("**Order week**")
+
+st.sidebar.multiselect(
+    "Select weeks",
+    options=_week_starts,
+    format_func=lambda d: d.strftime("%d %b %Y"),
+    key="smart_week_starts",
+    help="Leave empty to include every available week."
+)
+
+# EXPERIMENT GROUP FILTER
+_experiment_assignments = pd.read_csv(
+    ROOT / "data" / "experiment_assignment.csv"
+)
+
+_experiment_group_options = sorted(
+    _experiment_assignments["experiment_group"]
+    .dropna()
+    .unique()
+    .tolist()
+)
+
+st.sidebar.markdown("**Experiment group**")
+
+st.sidebar.multiselect(
+    "Select experiment groups",
+    options=_experiment_group_options,
+    format_func=lambda x: (
+        "Control" if x == "control"
+        else "Free delivery" if x == "free_delivery"
+        else str(x)
+    ),
+    key="smart_experiment_groups",
+    help="Leave empty to include all assigned experiment groups."
+)
+
+
+# ------------------------------------------------------------
+# APPLY FILTERS
+# ------------------------------------------------------------
+
+selected_states = st.session_state.get(
+    "smart_states_v2",
+    []
+)
+
+selected_cities = (
+    available_cities.copy()
+    if not selected_states
+    else [
+        city for city in available_cities
+        if city_to_state.get(city) in selected_states
+    ]
+)
+selected_period = st.session_state["smart_period"]
+selected_dates = st.session_state["smart_dates"]
+
+if not isinstance(selected_dates, (tuple, list)):
+    selected_dates = (selected_dates, selected_dates)
+
+if len(selected_dates) == 1:
+    start_date = end_date = selected_dates[0]
+
+else:
+    start_date, end_date = selected_dates[0], selected_dates[1]
+
+if start_date > end_date:
+    start_date, end_date = end_date, start_date
+
+date_mask = (
+    since_launch_orders["created_at"].dt.date.ge(start_date)
+    & since_launch_orders["created_at"].dt.date.le(end_date)
+)
+
+city_filtered_orders = since_launch_orders.loc[
+    date_mask
+    & since_launch_orders["city"].isin(selected_cities)
+].copy()
+
+filtered_orders = city_filtered_orders.copy()
+
+if selected_period != "All":
+    filtered_orders = filtered_orders.loc[
+        filtered_orders["period"] == selected_period
+    ].copy()
+
+selected_hour_bands = st.session_state["smart_hour_bands"]
+
+if selected_hour_bands:
+    selected_hours = [
+        hour
+        for band in selected_hour_bands
+        for hour in range(
+            HOUR_BANDS[band][0],
+            HOUR_BANDS[band][1] + 1
+        )
+    ]
+
+    filtered_orders = filtered_orders.loc[
+        pd.to_numeric(
+            filtered_orders["hour"],
+            errors="coerce"
+        ).isin(selected_hours)
+    ].copy()
+else:
+    filtered_orders = filtered_orders.iloc[0:0].copy()
+
+
+# ------------------------------------------------------------
+# WEEK AND EXPERIMENT-GROUP FILTERING
+# ------------------------------------------------------------
+
+# A customer has at most one randomised assignment.
+# many_to_one validation prevents accidental order multiplication.
+filtered_orders = filtered_orders.merge(
+    _experiment_assignments[
+        ["customer_id", "experiment_group", "assigned_at"]
+    ],
+    on="customer_id",
+    how="left",
+    validate="many_to_one"
+)
+
+# Week is calculated from the order timestamp in the existing
+# Asia/Kolkata operational dataset.
+_filtered_dates = pd.to_datetime(
+    filtered_orders["created_at"],
+    errors="coerce"
+)
+
+# Preserve local IST calendar dates before weekly period conversion.
+if getattr(_filtered_dates.dt, "tz", None) is not None:
+    _filtered_dates = _filtered_dates.dt.tz_localize(None)
+
+filtered_orders["week_start"] = (
+    _filtered_dates
+    .dt.to_period("W-SUN")
+    .dt.start_time
+    .dt.date
+)
+
+selected_weeks = st.session_state["smart_week_starts"]
+
+if selected_weeks:
+    filtered_orders = filtered_orders.loc[
+        filtered_orders["week_start"].isin(selected_weeks)
+    ].copy()
+
+selected_experiment_groups = st.session_state[
+    "smart_experiment_groups"
+]
+
+if selected_experiment_groups:
+    filtered_orders = filtered_orders.loc[
+        filtered_orders["experiment_group"].isin(
+            selected_experiment_groups
+        )
+    ].copy()
+
+
+# ------------------------------------------------------------
+# LIVE FILTER SUMMARY
+# ------------------------------------------------------------
+
+st.sidebar.divider()
+st.sidebar.markdown("#### Analysis summary")
+
+st.sidebar.metric(
+    "Matching orders",
+    f"{len(filtered_orders):,}"
+)
+
+st.sidebar.caption(
+    f"Selected cities: {len(selected_cities)} / {len(available_cities)}"
+)
+
+st.sidebar.caption(
+    f"Order segment: {selected_period}"
+)
+
+st.sidebar.caption(
+    "Weeks selected: " +
+    (
+        str(len(selected_weeks))
+        if selected_weeks
+        else "All"
+    )
+)
+
+st.sidebar.caption(
+    "Experiment groups: " +
+    (
+        ", ".join(selected_experiment_groups)
+        if selected_experiment_groups
+        else "All"
+    )
+)
+
+st.sidebar.caption(
+    f"Selected dates: {start_date} to {end_date}"
+)
+
+st.sidebar.markdown("---")
+
+# PRIMARY ACTION ? FILTER DATA
+show_filtered_data = st.sidebar.button(
+    "FILTER DATA",
+    use_container_width=True,
+    key="show_filtered_data_button"
+)
+
+# SECONDARY ACTION ? ALWAYS LAST BUTTON
+st.sidebar.button(
+    "RESET FILTERS",
+    use_container_width=True,
+    key="reset_smart_filters",
+    on_click=reset_smart_filters
+)
+
+st.sidebar.caption("ZIPPTO INTELLIGENCE | BUSINESS ANALYTICS")
+st.sidebar.caption("Source: Validated operational dataset")
 
 
 # ============================================================
+# FILTERED DATA VIEW
+# ============================================================
+
+if show_filtered_data:
+
+    st.markdown("---")
+    st.header("Filtered Orders Dataset")
+
+    if filtered_orders.empty:
+
+        st.warning("No records match the selected filters.")
+
+    else:
+
+        st.success(
+            f"Displaying {len(filtered_orders):,} filtered records."
+        )
+
+        st.dataframe(
+            filtered_orders,
+            width="stretch",
+            height=600,
+            hide_index=True
+        )
+
+        csv_data = filtered_orders.to_csv(
+            index=False
+        ).encode("utf-8")
+
+        st.download_button(
+            label="?? Download Filtered Data (CSV)",
+            data=csv_data,
+            file_name="zippto_filtered_orders.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+
+
+
 # 1. EXECUTIVE OVERVIEW
 # ============================================================
 
@@ -499,7 +1610,7 @@ if section == "Executive Overview":
     )
 
     fig.add_hline(y=0, line_dash="dash")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader("Overall financial position")
 
@@ -533,186 +1644,311 @@ if section == "Executive Overview":
 elif section == "Night vs Day":
 
     st.header("Night vs Day Performance")
-
-    q4 = answers["Q4_AOV"]
-    q5 = answers["Q5_on_time_percent"]
-    q6 = answers["Q6_contribution_per_order"]
-
-    # Separate charts prevent mixing percentages and INR values.
-
-    st.subheader("Average order value")
-
-    aov_df = pd.DataFrame({
-        "Period": ["Night", "Day"],
-        "AOV (INR)": [q4["Night"], q4["Day"]]
-    })
-
-    fig = px.bar(
-        aov_df,
-        x="Period",
-        y="AOV (INR)",
-        text_auto=".2f",
-        title="Average order value: Night vs Day"
-    )
-    fig.update_layout(yaxis_title="INR per order")
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("On-time delivery")
-
-    on_time_df = pd.DataFrame({
-        "Period": ["Night", "Day"],
-        "On-time delivery (%)": [q5["Night"], q5["Day"]]
-    })
-
-    fig = px.bar(
-        on_time_df,
-        x="Period",
-        y="On-time delivery (%)",
-        text_auto=".2f",
-        title="On-time delivery: Night vs Day"
-    )
-    fig.update_layout(
-        yaxis_title="On-time deliveries (%)",
-        yaxis_range=[0, 100]
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("Contribution per order")
-
-    contribution_df = pd.DataFrame({
-        "Period": ["Night", "Day"],
-        "Contribution (INR/order)": [
-            q6["Night_fully_loaded_after_fixed_store_cost"],
-            q6["Day_contribution"]
-        ]
-    })
-
-    fig = px.bar(
-        contribution_df,
-        x="Period",
-        y="Contribution (INR/order)",
-        text_auto=".2f",
-        title="Contribution per order: Night vs Day"
-    )
-    fig.update_layout(
-        yaxis_title="INR per order",
-        xaxis_title=""
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
     st.caption(
-        "Night contribution is fully loaded after allocating fixed store "
-        "costs. Day contribution is the reported day contribution measure."
+        f"Filtered period: {start_date} to {end_date} | "
+        f"Cities selected: {len(selected_cities)}"
     )
 
-    order_share = answers["Q3_night_order_share_percent"]
+    if filtered_orders.empty:
+        st.warning("No orders match the selected filters.")
+    else:
+        period_rows = []
 
-    share_df = pd.DataFrame({
-        "Period": ["Night", "Day"],
-        "Order share": [order_share, 100 - order_share]
-    })
+        for period_name in ["Night", "Day"]:
+            subset = filtered_orders.loc[
+                filtered_orders["period"] == period_name
+            ]
 
-    fig = px.pie(
-        share_df,
-        names="Period",
-        values="Order share",
-        title="Order distribution"
-    )
-    st.plotly_chart(fig, use_container_width=True)
+            if subset.empty:
+                period_rows.append({
+                    "Period": period_name,
+                    "Orders": 0,
+                    "AOV": float("nan"),
+                    "On-time delivery (%)": float("nan"),
+                    "Variable contribution": float("nan"),
+                    "Fully-loaded contribution": float("nan")
+                })
+                continue
 
-    st.subheader("Operational interpretation")
+            on_time = (
+                subset["delivered_minutes"]
+                <= subset["promised_minutes"]
+            ).mean() * 100
 
-    st.write(
-        f"Night AOV is {money(q4['Night'])}, compared with "
-        f"{money(q4['Day'])} during the day."
-    )
+            period_rows.append({
+                "Period": period_name,
+                "Orders": len(subset),
+                "AOV": subset["gmv"].mean(),
+                "On-time delivery (%)": on_time,
+                "Variable contribution": (
+                    subset["variable_contribution"].mean()
+                ),
+                "Fully-loaded contribution": (
+                    subset["fully_loaded_contribution"].mean()
+                )
+            })
 
-    st.write(
-        f"Night on-time delivery is {percent(q5['Night'])}, "
-        f"compared with {percent(q5['Day'])} during the day."
-    )
+        period_df = pd.DataFrame(period_rows)
 
-    st.write(
-        "Despite better on-time delivery, night operations have "
-        "substantially weaker fully-loaded contribution per order."
-    )
+        c1, c2, c3, c4 = st.columns(4)
+
+        night_row = period_df.loc[
+            period_df["Period"] == "Night"
+        ].iloc[0]
+
+        day_row = period_df.loc[
+            period_df["Period"] == "Day"
+        ].iloc[0]
+
+        c1.metric("Filtered orders", f"{len(filtered_orders):,}")
+        c2.metric("Night orders", f'{int(night_row["Orders"]):,}')
+        c3.metric("Night AOV", money(night_row["AOV"]))
+        c4.metric(
+            "Night fully-loaded contribution",
+            money(night_row["Fully-loaded contribution"])
+        )
+
+        st.subheader("Average order value")
+
+        fig = px.bar(
+            period_df,
+            x="Period",
+            y="AOV",
+            text_auto=".2f",
+            title="Average order value: Night vs Day"
+        )
+        fig.update_layout(yaxis_title="INR per order")
+        st.plotly_chart(fig, width="stretch")
+
+        st.subheader("On-time delivery")
+
+        fig = px.bar(
+            period_df,
+            x="Period",
+            y="On-time delivery (%)",
+            text_auto=".2f",
+            title="On-time delivery: Night vs Day"
+        )
+        fig.update_layout(
+            yaxis_title="On-time deliveries (%)",
+            yaxis_range=[0, 100]
+        )
+        st.plotly_chart(fig, width="stretch")
+
+        st.subheader("Contribution per order")
+
+        contribution_long = period_df.melt(
+            id_vars=["Period"],
+            value_vars=[
+                "Variable contribution",
+                "Fully-loaded contribution"
+            ],
+            var_name="Contribution measure",
+            value_name="INR per order"
+        )
+
+        fig = px.bar(
+            contribution_long,
+            x="Period",
+            y="INR per order",
+            color="Contribution measure",
+            barmode="group",
+            title="Variable and fully-loaded contribution"
+        )
+        fig.add_hline(y=0, line_dash="dash")
+        st.plotly_chart(fig, width="stretch")
+
+        st.subheader("Order distribution")
+
+        share_df = period_df.loc[
+            period_df["Orders"] > 0,
+            ["Period", "Orders"]
+        ]
+
+        fig = px.pie(
+            share_df,
+            names="Period",
+            values="Orders",
+            title="Filtered order distribution"
+        )
+        st.plotly_chart(fig, width="stretch")
+
+        st.subheader("Period-level financial and operational metrics")
+
+        display_df = period_df.copy()
+
+        for column in [
+            "AOV",
+            "Variable contribution",
+            "Fully-loaded contribution"
+        ]:
+            display_df[column] = display_df[column].map(
+                lambda x: money(x) if pd.notna(x) else "N/A"
+            )
+
+        display_df["On-time delivery (%)"] = (
+            display_df["On-time delivery (%)"].map(
+                lambda x: percent(x) if pd.notna(x) else "N/A"
+            )
+        )
+
+        st.dataframe(
+            display_df,
+            width="stretch",
+            hide_index=True
+        )
+
+        st.info(
+            "Store fixed costs were allocated across the complete "
+            "store-night dataset before applying these filters. "
+            "Filtering does not redistribute fixed costs."
+        )
 
 
-# ============================================================
 # 3. CITY PERFORMANCE
 # ============================================================
 
 elif section == "City Performance":
 
     st.header("City Performance")
-
-    city_gmv = answers["Q2_net_GMV_by_city_since_launch"]
-    city_contribution = (
-        answers["Q7_city_night_fully_loaded_contribution_per_order"]
+    st.caption(
+        f"Filtered period: {start_date} to {end_date}"
     )
 
-    city_df = pd.DataFrame({
-        "City": list(city_gmv.keys()),
-        "Net GMV": list(city_gmv.values())
-    })
-
-    contribution_df = pd.DataFrame({
-        "City": list(city_contribution.keys()),
-        "Night contribution per order": list(
-            city_contribution.values()
+    if filtered_orders.empty:
+        st.warning("No orders match the selected filters.")
+    else:
+        gross_city = (
+            filtered_orders.groupby("city")["gmv"]
+            .sum()
         )
-    })
 
-    c1, c2 = st.columns(2)
+        refund_dates = (
+            operational_refunds["original_created_at"].dt.date
+        )
 
-    with c1:
+        refund_mask = (
+            refund_dates.ge(start_date)
+            & refund_dates.le(end_date)
+            & operational_refunds["original_city"].isin(
+                selected_cities
+            )
+        )
+
+        filtered_refunds = operational_refunds.loc[
+            refund_mask
+        ].copy()
+
+        refund_city = (
+            filtered_refunds.groupby("original_city")["gmv"]
+            .sum()
+        )
+
+        city_names = sorted(
+            set(gross_city.index) | set(refund_city.index)
+        )
+
+        city_rows = []
+
+        for city in city_names:
+            city_orders = filtered_orders.loc[
+                filtered_orders["city"] == city
+            ]
+
+            night_city_orders = city_orders.loc[
+                city_orders["period"] == "Night"
+            ]
+
+            city_rows.append({
+                "City": city,
+                "Delivered orders": len(city_orders),
+                "Night orders": len(night_city_orders),
+                "Gross GMV": float(gross_city.get(city, 0.0)),
+                "Refund GMV": float(refund_city.get(city, 0.0)),
+                "Net GMV": float(
+                    gross_city.get(city, 0.0)
+                    + refund_city.get(city, 0.0)
+                ),
+                "Night fully-loaded contribution/order": (
+                    night_city_orders[
+                        "fully_loaded_contribution"
+                    ].mean()
+                    if not night_city_orders.empty
+                    else float("nan")
+                )
+            })
+
+        city_df = pd.DataFrame(city_rows)
+
+        c1, c2, c3 = st.columns(3)
+
+        c1.metric(
+            "Delivered orders",
+            f'{city_df["Delivered orders"].sum():,}'
+        )
+
+        c2.metric(
+            "Net GMV",
+            money(city_df["Net GMV"].sum())
+        )
+
+        c3.metric(
+            "Refund GMV",
+            money(city_df["Refund GMV"].sum())
+        )
+
+        st.subheader("Net GMV by city")
+
         fig = px.bar(
             city_df.sort_values("Net GMV", ascending=False),
             x="City",
             y="Net GMV",
-            title="Net GMV by city",
-            text_auto=".3s"
+            text_auto=".3s",
+            title="Net GMV by city after linked refunds"
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
-    with c2:
+        st.subheader("Night fully-loaded contribution by city")
+
         fig = px.bar(
-            contribution_df.sort_values(
-                "Night contribution per order"
+            city_df.sort_values(
+                "Night fully-loaded contribution/order"
             ),
             x="City",
-            y="Night contribution per order",
-            title="Night fully-loaded contribution per order"
+            y="Night fully-loaded contribution/order",
+            title="Night contribution per order by city"
         )
         fig.add_hline(y=0, line_dash="dash")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
-    st.subheader("City financial table")
+        st.subheader("City financial table")
 
-    city_table = city_df.merge(
-        contribution_df,
-        on="City"
-    )
+        display_city = city_df.copy()
 
-    city_table["Net GMV"] = city_table["Net GMV"].map(money)
-    city_table["Night contribution per order"] = (
-        city_table["Night contribution per order"].map(money)
-    )
+        for column in [
+            "Gross GMV",
+            "Refund GMV",
+            "Net GMV",
+            "Night fully-loaded contribution/order"
+        ]:
+            display_city[column] = display_city[column].map(
+                lambda x: money(x) if pd.notna(x) else "N/A"
+            )
 
-    st.dataframe(
-        city_table,
-        use_container_width=True,
-        hide_index=True
-    )
+        st.dataframe(
+            display_city,
+            width="stretch",
+            hide_index=True
+        )
 
-    st.warning(
-        "All four cities have negative fully-loaded night contribution "
-        "per order. Hyderabad and Gurugram have the largest negative "
-        "values in this analysis."
-    )
+        st.caption(
+            "Refunds are attributed to the original order's city "
+            "and filtered using the original order date. "
+            "Night contribution retains the full-data fixed-cost "
+            "allocation made before filtering."
+        )
 
 
-# ============================================================
 # 4. FREE DELIVERY EXPERIMENT
 # ============================================================
 
@@ -768,7 +2004,7 @@ elif section == "Free Delivery Experiment":
 
     st.dataframe(
         experiment_df,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -828,7 +2064,7 @@ elif section == "Free Delivery Experiment":
         showlegend=False
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader("Treatment effects")
 
@@ -916,7 +2152,7 @@ elif section == "Free Delivery Experiment":
                 legend_title="Experiment group"
             )
 
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
 
 
 # ============================================================
@@ -953,7 +2189,7 @@ elif section == "Statistical Validation":
 
     st.dataframe(
         pd.DataFrame(interaction_rows),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1021,7 +2257,7 @@ elif section == "Refund Analysis":
         yaxis_range=[0, max(refund_df["Refund rate"]) * 1.25]
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader("Refund sensitivity")
 
@@ -1060,7 +2296,7 @@ elif section == "Refund Analysis":
 
     st.dataframe(
         refund_table,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1120,7 +2356,7 @@ elif section == "Store Economics":
         title="Night fixed-cost allocation"
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader("Store-cost audit")
 
@@ -1139,7 +2375,7 @@ elif section == "Store Economics":
 
     st.dataframe(
         audit_table,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1211,7 +2447,7 @@ elif section == "Data Quality":
 
     st.dataframe(
         quality_df,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1223,6 +2459,121 @@ elif section == "Data Quality":
 
     with st.expander("View complete audit JSON"):
         st.json(audit)
+
+
+# ============================================================
+# 9. ASK YOUR DATA
+# ============================================================
+
+elif section == "Ask Your Data":
+
+    st.header("Ask Your Data")
+
+    st.markdown(
+        "Ask business questions about Zippto's validated analysis "
+        "and receive answers supported by project evidence."
+    )
+
+    st.info(
+        "This is an evidence-grounded, deterministic analytics assistant. "
+        "It uses validated project reports rather than a live LLM. "
+        "Answers cover the full project analysis period and do not "
+        "automatically change with the dashboard filters."
+    )
+
+    assistant_sources = load_sources()
+
+    if "ask_data_messages" not in st.session_state:
+        st.session_state["ask_data_messages"] = []
+
+    st.subheader("Suggested questions")
+
+    suggestions = [
+        "Is night delivery profitable?",
+        "Which city has the worst night contribution?",
+        "Did free delivery improve performance?",
+        "What is the four week forecast?",
+    ]
+
+    suggestion_columns = st.columns(2)
+    selected_question = None
+
+    for index, suggestion in enumerate(suggestions):
+        if suggestion_columns[index % 2].button(
+            suggestion,
+            key=f"ask_data_suggestion_{index}",
+            use_container_width=True
+        ):
+            selected_question = suggestion
+
+    st.divider()
+
+    # Process a submitted question or a suggested question.
+    typed_question = st.chat_input(
+        "Ask a question about Zippto's business data..."
+    )
+
+    current_question = typed_question or selected_question
+
+    if current_question:
+        previous_user_question = next(
+            (
+                message.get("content")
+                for message in reversed(st.session_state["ask_data_messages"])
+                if message.get("role") == "user"
+            ),
+            None
+        )
+
+        resolved_question = resolve_follow_up_question(
+            current_question,
+            previous_user_question
+        )
+
+        response = answer_question(
+            resolved_question,
+            assistant_sources
+        )
+
+        st.session_state["ask_data_messages"].append({
+            "role": "user",
+            "content": current_question
+        })
+
+        st.session_state["ask_data_messages"].append({
+            "role": "assistant",
+            "content": response["answer"],
+            "evidence": response["evidence"],
+            "source": response["source"],
+            "supported": response["supported"]
+        })
+
+    # Render persistent conversation history.
+    for message in st.session_state["ask_data_messages"]:
+
+        with st.chat_message(message["role"]):
+
+            st.markdown(message["content"])
+
+            if message["role"] == "assistant":
+
+                if not message.get("supported", True):
+                    st.warning(
+                        "This question is outside the currently "
+                        "supported analysis topics."
+                    )
+
+                evidence = message.get("evidence", [])
+
+                if evidence:
+                    with st.expander("View supporting evidence"):
+                        for item in evidence:
+                            st.markdown(f"- {item}")
+
+                source = message.get("source")
+
+                if source:
+                    st.caption(f"Source: {source}")
 
 
 # ============================================================

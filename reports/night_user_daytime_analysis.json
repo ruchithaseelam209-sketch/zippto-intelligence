@@ -1,0 +1,57 @@
+{
+  "definition": "Night user: customer with at least one delivered, non-test, post-launch order in the Night period.",
+  "source": "data/processed/orders_clean.csv",
+  "overall": {
+    "post_launch_delivered_orders": 173726,
+    "night_orders": 29343,
+    "day_orders": 144383,
+    "night_users": 8968,
+    "night_users_also_ordering_day": 7740,
+    "cross_period_user_pct": 86.31,
+    "daytime_orders_from_night_users": 30842,
+    "daytime_gmv_from_night_users": 17725652.68,
+    "daytime_orders_per_night_user": 3.4391,
+    "daytime_orders_per_cross_period_user": 3.9848
+  },
+  "city": [
+    {
+      "city": "Bengaluru",
+      "night_users": 3089,
+      "night_users_also_day": 2664,
+      "cross_period_pct": 86.24,
+      "daytime_orders_from_night_users": 10527,
+      "daytime_gmv_from_night_users": 6089284.69
+    },
+    {
+      "city": "Gurugram",
+      "night_users": 1583,
+      "night_users_also_day": 1364,
+      "cross_period_pct": 86.17,
+      "daytime_orders_from_night_users": 5236,
+      "daytime_gmv_from_night_users": 2997448.05
+    },
+    {
+      "city": "Hyderabad",
+      "night_users": 1560,
+      "night_users_also_day": 1342,
+      "cross_period_pct": 86.03,
+      "daytime_orders_from_night_users": 5253,
+      "daytime_gmv_from_night_users": 2996443.32
+    },
+    {
+      "city": "Mumbai",
+      "night_users": 2736,
+      "night_users_also_day": 2370,
+      "cross_period_pct": 86.62,
+      "daytime_orders_from_night_users": 9826,
+      "daytime_gmv_from_night_users": 5642476.62
+    }
+  ],
+  "validation": {
+    "customers_in_multiple_cities": 0,
+    "city_night_users_reconcile": true,
+    "city_cross_period_users_reconcile": true,
+    "daytime_orders_do_not_exceed_all_day_orders": true
+  },
+  "interpretation_caution": "Daytime GMV from night users is descriptive cross-period activity. It is not incremental GMV caused by night operations."
+}

@@ -48,7 +48,7 @@ Determine whether midnight-to-4 AM grocery delivery operations are financially s
 
 The experiment evaluated the impact of free delivery on late-night customer behaviour.
 
-- Night orders per assigned user increased by approximately 14.86%.
+- Night orders per assigned user increased by approximately 14.85%.
 - Night GMV per assigned user increased by approximately 15.10%.
 - Night variable contribution per assigned user decreased by ₹12.48.
 - The conversion-rate difference was not statistically significant.

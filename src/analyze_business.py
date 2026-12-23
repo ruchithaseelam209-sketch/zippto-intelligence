@@ -27,6 +27,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
+import statsmodels.api as sm
+from statsmodels.stats.multitest import multipletests
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -1579,6 +1581,25 @@ def calculate_experiment_analysis(
                 subset["night_orders"].sum()
             ),
 
+            "pooled_night_order_aov": metric(
+                assigned_order_rows.loc[
+                    assigned_order_rows["experiment_group"] == group,
+                    "gmv"
+                ].mean()
+            ),
+
+            "mean_customer_night_aov_among_purchasers": metric(
+                assigned_order_rows.loc[
+                    assigned_order_rows["experiment_group"] == group
+                ].groupby("customer_id")["gmv"].mean().mean()
+            ),
+
+            "median_customer_night_aov_among_purchasers": metric(
+                assigned_order_rows.loc[
+                    assigned_order_rows["experiment_group"] == group
+                ].groupby("customer_id")["gmv"].mean().median()
+            ),
+
             "night_conversion_percent": metric(
                 100 * subset["night_conversion"].mean()
             ),
@@ -1688,6 +1709,114 @@ def calculate_experiment_analysis(
             "welch_p_value": p_display(p)
 
         }
+
+    # Exploratory AOV comparison among purchasers only.
+    # This is conditional on post-treatment purchasing and is
+    # not included in the existing multiple-testing family.
+
+    control_order_gmv = assigned_order_rows.loc[
+        assigned_order_rows["experiment_group"] == "control"
+    ]
+
+    treatment_order_gmv = assigned_order_rows.loc[
+        assigned_order_rows["experiment_group"] == "free_delivery"
+    ]
+
+    control_customer_aov = (
+        control_order_gmv.groupby("customer_id")["gmv"].mean()
+    )
+
+    treatment_customer_aov = (
+        treatment_order_gmv.groupby("customer_id")["gmv"].mean()
+    )
+
+    aov_difference = float(
+        treatment_customer_aov.mean()
+        - control_customer_aov.mean()
+    )
+
+    treatment_aov_values = treatment_customer_aov.to_numpy(dtype=float)
+    control_aov_values = control_customer_aov.to_numpy(dtype=float)
+
+    aov_test = stats.ttest_ind(
+        treatment_aov_values,
+        control_aov_values,
+        equal_var=False
+    )
+
+    # Welch-Satterthwaite 95% CI for treatment minus control.
+    # This is conditional on being a night purchaser.
+    n_t = len(treatment_aov_values)
+    n_c = len(control_aov_values)
+    var_t = float(np.var(treatment_aov_values, ddof=1))
+    var_c = float(np.var(control_aov_values, ddof=1))
+    se_t = var_t / n_t
+    se_c = var_c / n_c
+    aov_se = math.sqrt(se_t + se_c)
+
+    welch_df_denominator = (
+        (se_t ** 2) / (n_t - 1)
+        + (se_c ** 2) / (n_c - 1)
+    )
+
+    if aov_se > 0 and welch_df_denominator > 0:
+        aov_df = ((se_t + se_c) ** 2) / welch_df_denominator
+        aov_critical = float(stats.t.ppf(0.975, aov_df))
+        aov_ci = [
+            aov_difference - aov_critical * aov_se,
+            aov_difference + aov_critical * aov_se
+        ]
+    else:
+        aov_ci = None
+
+    comparisons["night_aov_among_purchasers"] = {
+
+        "control_pooled_order_aov": metric(
+            control_order_gmv["gmv"].mean()
+        ),
+
+        "treatment_pooled_order_aov": metric(
+            treatment_order_gmv["gmv"].mean()
+        ),
+
+        "control_mean_customer_aov": metric(
+            control_customer_aov.mean()
+        ),
+
+        "treatment_mean_customer_aov": metric(
+            treatment_customer_aov.mean()
+        ),
+
+        "treatment_minus_control_mean_customer_aov": metric(
+            aov_difference
+        ),
+
+        "confidence_interval_95_mean_customer_aov": (
+            [
+                metric(aov_ci[0], 6),
+                metric(aov_ci[1], 6)
+            ]
+            if aov_ci is not None
+            else None
+        ),
+
+        "confidence_interval_method": "Welch-Satterthwaite 95% CI",
+
+        "welch_p_value_exploratory_unadjusted": p_display(
+            aov_test.pvalue
+        ),
+
+        "control_purchasers": int(len(control_customer_aov)),
+
+        "treatment_purchasers": int(len(treatment_customer_aov)),
+
+        "interpretation": (
+            "Conditional descriptive comparison among purchasers; "
+            "not an unconditional causal effect. This exploratory "
+            "test is not included in the existing Holm correction."
+        )
+
+    }
 
     # Conversion comparison.
 
@@ -2063,6 +2192,575 @@ def calculate_weekly_trend(
     return result
 
 
+
+
+# ---------------------------------------------------------------------
+# Reproducible experiment statistical validation
+# ---------------------------------------------------------------------
+
+def calculate_experiment_statistical_validation(
+    orders,
+    assignments,
+    experiment
+):
+    """
+    Recalculate weekly experiment inference from current input data.
+
+    Panel:
+        One row per assigned customer per experiment week.
+        Zero-order customer-weeks are retained.
+
+    Model:
+        Customer fixed-effects OLS.
+        Week fixed effects.
+        Customer-clustered covariance.
+
+    Multiple testing:
+        Holm-Bonferroni across four experiment tests and
+        four weekly statistical tests.
+    """
+
+    users = assignments[
+        ["customer_id", "experiment_group"]
+    ].copy()
+
+    if users["customer_id"].duplicated().any():
+        raise ValueError(
+            "Experiment assignments contain duplicate customers."
+        )
+
+    if set(users["experiment_group"].unique()) != VALID_GROUPS:
+        raise ValueError(
+            "Unexpected experiment groups in assignments."
+        )
+
+    night = orders.loc[
+        orders["since_launch"]
+        & (orders["period"] == "Night")
+    ].copy()
+
+    night = night.merge(
+        users,
+        on="customer_id",
+        how="inner",
+        validate="many_to_one"
+    )
+
+    if night.empty:
+        raise ValueError(
+            "No assigned night orders available for statistical analysis."
+        )
+
+    night["week_start"] = (
+        night["created_at"]
+        .dt.tz_localize(None)
+        .dt.to_period("W-SUN")
+        .dt.start_time
+    )
+
+    first_week = (
+        LAUNCH_DATE
+        .tz_localize(None)
+        .to_period("W-SUN")
+        .start_time
+    )
+
+    last_week = night["week_start"].max()
+
+    weeks = pd.date_range(
+        first_week,
+        last_week,
+        freq="7D"
+    )
+
+    if len(weeks) != 8:
+        raise ValueError(
+            f"Expected 8 experiment weeks; found {len(weeks)}."
+        )
+
+    # Construct the complete assigned-customer x week panel.
+
+    grid = (
+        users.assign(_key=1)
+        .merge(
+            pd.DataFrame({
+                "week_start": weeks,
+                "_key": 1
+            }),
+            on="_key"
+        )
+        .drop(columns="_key")
+    )
+
+    weekly = (
+        night.groupby(
+            [
+                "customer_id",
+                "experiment_group",
+                "week_start"
+            ],
+            observed=True
+        )
+        .agg(
+            night_orders=("order_id", "count"),
+            night_contribution=(
+                "variable_contribution",
+                "sum"
+            )
+        )
+        .reset_index()
+    )
+
+    panel = grid.merge(
+        weekly,
+        on=[
+            "customer_id",
+            "experiment_group",
+            "week_start"
+        ],
+        how="left",
+        validate="one_to_one"
+    )
+
+    panel[
+        ["night_orders", "night_contribution"]
+    ] = panel[
+        ["night_orders", "night_contribution"]
+    ].fillna(0.0)
+
+    panel["week_index"] = (
+        panel["week_start"]
+        .map({week: i for i, week in enumerate(weeks)})
+        .astype(int)
+    )
+
+    panel["treatment"] = (
+        panel["experiment_group"] == "free_delivery"
+    ).astype(float)
+
+    expected_observations = len(users) * len(weeks)
+
+    if len(panel) != expected_observations:
+        raise AssertionError(
+            "Customer-week panel observation count mismatch."
+        )
+
+    if panel.duplicated(
+        ["customer_id", "week_start"]
+    ).any():
+        raise AssertionError(
+            "Duplicate customer-week observations detected."
+        )
+
+    if panel[
+        ["night_orders", "night_contribution"]
+    ].isna().any().any():
+        raise AssertionError(
+            "Missing panel outcomes after zero filling."
+        )
+
+    # Within transformation absorbs customer fixed effects.
+
+    cluster, unique_customers = pd.factorize(
+        panel["customer_id"],
+        sort=True
+    )
+
+    customer_count = len(unique_customers)
+
+    def demean(values):
+        values = np.asarray(values, dtype=float)
+
+        was_vector = values.ndim == 1
+
+        if was_vector:
+            values = values.reshape(-1, 1)
+
+        counts = np.bincount(cluster)
+        sums = np.zeros(
+            (customer_count, values.shape[1]),
+            dtype=float
+        )
+
+        np.add.at(sums, cluster, values)
+
+        means = sums / counts[:, None]
+        transformed = values - means[cluster]
+
+        return (
+            transformed.ravel()
+            if was_vector
+            else transformed
+        )
+
+    # Seven week indicators; first week is reference.
+    base = pd.get_dummies(
+        panel["week_index"],
+        drop_first=True,
+        dtype=float
+    ).to_numpy()
+
+    if base.shape[1] != 7:
+        raise AssertionError(
+            "Expected seven non-reference week indicators."
+        )
+
+    treatment = panel["treatment"].to_numpy()
+
+    interaction = treatment[:, None] * base
+
+    interaction_x = np.column_stack([
+        base,
+        interaction
+    ])
+
+    interaction_x_dm = demean(interaction_x)
+
+    def fit_interaction(outcome):
+        y = demean(panel[outcome].to_numpy())
+
+        model = sm.OLS(
+            y,
+            interaction_x_dm
+        ).fit(
+            cov_type="cluster",
+            cov_kwds={"groups": cluster},
+            use_t=False
+        )
+
+        beta = np.asarray(model.params)[7:]
+
+        covariance = np.asarray(
+            model.cov_params()
+        )[7:, 7:]
+
+        statistic = float(
+            beta @ np.linalg.solve(covariance, beta)
+        )
+
+        p_value = float(
+            stats.chi2.sf(statistic, 7)
+        )
+
+        return statistic, p_value
+
+    # Linear treatment-gap trend, controlling for week effects.
+
+    trend_x = np.column_stack([
+        base,
+        treatment * panel["week_index"].to_numpy()
+    ])
+
+    trend_x_dm = demean(trend_x)
+
+    def fit_trend(outcome):
+        y = demean(panel[outcome].to_numpy())
+
+        model = sm.OLS(
+            y,
+            trend_x_dm
+        ).fit(
+            cov_type="cluster",
+            cov_kwds={"groups": cluster},
+            use_t=False
+        )
+
+        coefficient = float(model.params[-1])
+
+        confidence = np.asarray(
+            model.conf_int()
+        )[-1].tolist()
+
+        p_value = float(model.pvalues[-1])
+
+        return coefficient, confidence, p_value
+
+    order_wald, order_interaction_p = fit_interaction(
+        "night_orders"
+    )
+
+    contribution_wald, contribution_interaction_p = (
+        fit_interaction("night_contribution")
+    )
+
+    order_slope, order_ci, order_trend_p = fit_trend(
+        "night_orders"
+    )
+
+    contribution_slope, contribution_ci, contribution_trend_p = (
+        fit_trend("night_contribution")
+    )
+
+    comparisons = experiment["treatment_vs_control"]
+
+    primary_p_values = {
+        "night_orders": float(
+            comparisons[
+                "night_orders_per_assigned_user"
+            ]["welch_p_value"]
+        ),
+        "night_gmv": float(
+            comparisons[
+                "night_GMV_per_assigned_user"
+            ]["welch_p_value"]
+        ),
+        "night_contribution": float(
+            comparisons[
+                "night_variable_contribution_per_assigned_user"
+            ]["welch_p_value"]
+        ),
+        "night_conversion": float(
+            comparisons[
+                "night_conversion"
+            ]["two_proportion_z_test_p_value"]
+        )
+    }
+
+    raw_p_values = [
+        primary_p_values["night_orders"],
+        primary_p_values["night_gmv"],
+        primary_p_values["night_contribution"],
+        primary_p_values["night_conversion"],
+        order_interaction_p,
+        contribution_interaction_p,
+        order_trend_p,
+        contribution_trend_p
+    ]
+
+    if not np.isfinite(raw_p_values).all():
+        raise ValueError(
+            "Non-finite p-value encountered."
+        )
+
+    if any(p < 0 or p > 1 for p in raw_p_values):
+        raise ValueError(
+            "Invalid p-value outside [0, 1]."
+        )
+
+    adjusted = multipletests(
+        raw_p_values,
+        alpha=0.05,
+        method="holm"
+    )[1]
+
+    adjusted = [float(p) for p in adjusted]
+
+    def adjusted_result(raw, corrected):
+        return {
+            "p_value": float(raw),
+            "holm_adjusted_p_value": float(corrected),
+            "significant_after_holm": bool(corrected < 0.05)
+        }
+
+    results = {
+        "method": (
+            "Customer fixed-effects OLS with customer-clustered "
+            "standard errors and week fixed effects"
+        ),
+        "panel": {
+            "assigned_customers": int(len(users)),
+            "weeks": int(len(weeks)),
+            "observations": int(len(panel)),
+            "zero_order_customer_weeks": int(
+                (panel["night_orders"] == 0).sum()
+            )
+        },
+        "weekly_interaction_tests": {
+            "night_orders": {
+                "wald_statistic": order_wald,
+                "degrees_of_freedom": 7,
+                **adjusted_result(
+                    order_interaction_p,
+                    adjusted[4]
+                )
+            },
+            "night_contribution": {
+                "wald_statistic": contribution_wald,
+                "degrees_of_freedom": 7,
+                **adjusted_result(
+                    contribution_interaction_p,
+                    adjusted[5]
+                )
+            }
+        },
+        "linear_treatment_trends": {
+            "night_orders": {
+                "weekly_treatment_gap_change": order_slope,
+                "confidence_interval_95": order_ci,
+                **adjusted_result(
+                    order_trend_p,
+                    adjusted[6]
+                )
+            },
+            "night_contribution": {
+                "weekly_treatment_gap_change_inr": contribution_slope,
+                "confidence_interval_95_inr": contribution_ci,
+                **adjusted_result(
+                    contribution_trend_p,
+                    adjusted[7]
+                )
+            }
+        },
+        "primary_experiment_tests": {
+            "night_orders": adjusted_result(
+                raw_p_values[0], adjusted[0]
+            ),
+            "night_gmv": adjusted_result(
+                raw_p_values[1], adjusted[1]
+            ),
+            "night_variable_contribution": adjusted_result(
+                raw_p_values[2], adjusted[2]
+            ),
+            "night_conversion": adjusted_result(
+                raw_p_values[3], adjusted[3]
+            )
+        },
+        "holm_multiple_testing": {
+            "method": "Holm-Bonferroni",
+            "alpha": 0.05,
+            "number_of_tests": 8,
+            "scope": (
+                "Four experiment-level tests and four weekly "
+                "statistical tests."
+            ),
+            "significant_tests": int(
+                sum(p < 0.05 for p in adjusted)
+            ),
+            "non_significant_tests": int(
+                sum(p >= 0.05 for p in adjusted)
+            )
+        },
+        "interpretation": [
+            "Night orders and night GMV are evaluated per assigned user.",
+            "Night variable contribution is evaluated per assigned user.",
+            "Conversion is not statistically significant unless its adjusted p-value is below 0.05.",
+            "Weekly interaction tests assess whether treatment effects vary across experiment weeks.",
+            "Linear trends estimate the weekly change in the treatment-control gap."
+        ]
+    }
+
+    return json_safe(results)
+
+
+def generate_statistical_validation_markdown(validation):
+    lines = [
+        "## Statistical Trend and Multiple-Testing Validation",
+        "",
+        "### Methodology",
+        "",
+        f"- Model: {validation['method']}.",
+        "- Customer fixed effects absorb time-invariant customer differences.",
+        "- Week fixed effects control for common weekly changes.",
+        "- Standard errors are clustered by assigned customer.",
+        "- All assigned users remain in the panel, including zero-order weeks.",
+        "",
+        "### Panel validation",
+        "",
+        "| Measure | Value |",
+        "|---|---:|",
+        f"| Assigned customers | {validation['panel']['assigned_customers']:,} |",
+        f"| Experiment weeks | {validation['panel']['weeks']} |",
+        f"| Customer-week observations | {validation['panel']['observations']:,} |",
+        f"| Zero-order customer-weeks | {validation['panel']['zero_order_customer_weeks']:,} |",
+        "",
+        "### Eight-test Holm-Bonferroni family",
+        "",
+        "| Test | Raw p-value | Holm-adjusted p-value | Significant |",
+        "|---|---:|---:|---|"
+    ]
+
+    tests = [
+        ("Night orders per assigned user",
+         validation["primary_experiment_tests"]["night_orders"]),
+        ("Night GMV per assigned user",
+         validation["primary_experiment_tests"]["night_gmv"]),
+        ("Night variable contribution per assigned user",
+         validation["primary_experiment_tests"]["night_variable_contribution"]),
+        ("Night conversion",
+         validation["primary_experiment_tests"]["night_conversion"]),
+        ("Weekly night-orders interaction",
+         validation["weekly_interaction_tests"]["night_orders"]),
+        ("Weekly night-contribution interaction",
+         validation["weekly_interaction_tests"]["night_contribution"]),
+        ("Night-orders linear trend",
+         validation["linear_treatment_trends"]["night_orders"]),
+        ("Night-contribution linear trend",
+         validation["linear_treatment_trends"]["night_contribution"])
+    ]
+
+    for label, result in tests:
+        lines.append(
+            f"| {label} "
+            f"| {result['p_value']:.8g} "
+            f"| {result['holm_adjusted_p_value']:.8g} "
+            f"| {'Yes' if result['significant_after_holm'] else 'No'} |"
+        )
+
+    lines.extend([
+        "",
+        "### Weekly interaction tests",
+        "",
+        "| Outcome | Wald chi-square | Degrees of freedom | Raw p-value | Holm-adjusted p-value |",
+        "|---|---:|---:|---:|---:|"
+    ])
+
+    for name, result in validation["weekly_interaction_tests"].items():
+        lines.append(
+            f"| {name} "
+            f"| {result['wald_statistic']:.6f} "
+            f"| {result['degrees_of_freedom']} "
+            f"| {result['p_value']:.8g} "
+            f"| {result['holm_adjusted_p_value']:.8g} |"
+        )
+
+    lines.extend([
+        "",
+        "### Linear treatment-gap trends",
+        "",
+        "| Outcome | Weekly gap change | 95% confidence interval | Raw p-value | Holm-adjusted p-value |",
+        "|---|---:|---:|---:|---:|"
+    ])
+
+    for name, result in validation["linear_treatment_trends"].items():
+        coefficient = (
+            result.get("weekly_treatment_gap_change")
+            if name == "night_orders"
+            else result.get("weekly_treatment_gap_change_inr")
+        )
+
+        ci = (
+            result.get("confidence_interval_95")
+            if name == "night_orders"
+            else result.get("confidence_interval_95_inr")
+        )
+
+        lines.append(
+            f"| {name} "
+            f"| {coefficient:.8f} "
+            f"| [{ci[0]:.8f}, {ci[1]:.8f}] "
+            f"| {result['p_value']:.8g} "
+            f"| {result['holm_adjusted_p_value']:.8g} |"
+        )
+
+    lines.extend([
+        "",
+        (
+            f"**Holm correction:** "
+            f"{validation['holm_multiple_testing']['significant_tests']} "
+            f"of {validation['holm_multiple_testing']['number_of_tests']} "
+            "tests are significant at alpha = 0.05."
+        ),
+        "",
+        "The exploratory purchaser-only AOV comparison is not part of this "
+        "eight-test family. It is conditional on purchasing and should not "
+        "be interpreted as an unconditional causal effect.",
+        ""
+    ])
+
+    return "\n".join(lines)
+
+
+
 # ---------------------------------------------------------------------
 # Refund sensitivity
 # ---------------------------------------------------------------------
@@ -2226,12 +2924,106 @@ def calculate_refund_sensitivity(
 # Generate business report
 # ---------------------------------------------------------------------
 
+
+
+def calculate_city_hour_band_economics(orders):
+    """Calculate city-level unit economics across IST hour bands."""
+
+    data = orders.loc[orders["since_launch"]].copy()
+    bands = ["00-03", "04-05", "06-21", "22-23"]
+
+    data["hour_band"] = pd.cut(
+        data["hour"],
+        bins=[-1, 3, 5, 21, 23],
+        labels=bands
+    )
+
+    if data["hour_band"].isna().any():
+        raise ValueError("Some orders have no hour-band assignment.")
+
+    grouped = data.groupby(
+        ["city", "hour_band"],
+        observed=True
+    ).agg(
+        orders=("order_id", "size"),
+        net_revenue=("net_revenue_before_refunds", "sum"),
+        rider_cost=("rider_cost", "sum"),
+        variable_contribution=("variable_contribution", "sum"),
+        allocated_fixed_cost=("allocated_store_cost", "sum"),
+        fully_loaded_contribution=("fully_loaded_contribution", "sum")
+    )
+
+    cities = sorted(data["city"].unique())
+    complete_index = pd.MultiIndex.from_product(
+        [cities, bands],
+        names=["city", "hour_band"]
+    )
+    grouped = grouped.reindex(complete_index, fill_value=0)
+
+    city_rows = []
+
+    for (city, band), row in grouped.iterrows():
+        count = int(row["orders"])
+        city_rows.append({
+            "city": city,
+            "hour_band": str(band),
+            "orders": count,
+            "net_revenue": round(float(row["net_revenue"]), 2),
+            "rider_cost": round(float(row["rider_cost"]), 2),
+            "variable_contribution": round(float(row["variable_contribution"]), 2),
+            "allocated_fixed_cost": round(float(row["allocated_fixed_cost"]), 2),
+            "fully_loaded_contribution": round(float(row["fully_loaded_contribution"]), 2),
+            "variable_contribution_per_order": (
+                round(float(row["variable_contribution"]) / count, 2)
+                if count else None
+            ),
+            "fully_loaded_contribution_per_order": (
+                round(float(row["fully_loaded_contribution"]) / count, 2)
+                if count else None
+            )
+        })
+
+    totals = []
+
+    for band in bands:
+        subset = data.loc[data["hour_band"] == band]
+        totals.append({
+            "hour_band": band,
+            "orders": len(subset),
+            "variable_contribution": round(
+                float(subset["variable_contribution"].sum()), 2
+            ),
+            "fully_loaded_contribution": round(
+                float(subset["fully_loaded_contribution"].sum()), 2
+            )
+        })
+
+    if sum(row["orders"] for row in totals) != len(data):
+        raise AssertionError("Hour-band totals do not reconcile.")
+
+    return {
+        "timezone": TIMEZONE,
+        "population": "Cleaned delivered post-launch orders",
+        "hour_band_definitions": {
+            "00-03": "00:00-03:59 IST",
+            "04-05": "04:00-05:59 IST",
+            "06-21": "06:00-21:59 IST",
+            "22-23": "22:00-23:59 IST"
+        },
+        "city_hour_band": city_rows,
+        "totals_by_hour_band": totals,
+        "total_orders": len(data)
+    }
+
+
 def generate_markdown_report(
     business_answers,
     experiment,
     weekly_trend,
     refund_sensitivity,
-    store_audit
+    store_audit,
+    hour_band_economics,
+    statistical_validation
 ):
 
     lines = []
@@ -2293,6 +3085,148 @@ def generate_markdown_report(
 
     lines.append("")
 
+    lines.append("### Consolidated 12-Question Answer Table")
+    lines.append("")
+    lines.append(
+        "The following table answers all 12 questions in "
+        "data/questions.md. Supporting expressions describe "
+        "the reproducible Pandas calculations used by the analysis."
+    )
+    lines.append("")
+    lines.append(
+        "| Q | Business question | Answer | Supporting calculation / query |"
+    )
+    lines.append(
+        "|---:|---|---|---|"
+    )
+
+    q = business_answers
+    exp = experiment
+    groups = exp["group_summaries"]
+    comparisons = exp["treatment_vs_control"]
+
+    q12_control = groups["control"]["night_orders_per_assigned_user"]
+    q12_treatment = groups["free_delivery"]["night_orders_per_assigned_user"]
+    q12_lift = comparisons["night_orders_per_assigned_user"]["percentage_lift"]
+
+    answer_rows = [
+        (
+            "1",
+            "How many delivered orders after cleaning (all 16 weeks)?",
+            f'{q["Q1_clean_delivered_orders"]:,}',
+            '`len(cleaned_delivered_orders)`'
+        ),
+        (
+            "2",
+            "What is net GMV by city since launch? Rank cities.",
+            "; ".join(
+                f'{city}: ?{value:,.2f}'
+                for city, value in q["Q2_net_GMV_by_city_since_launch"].items()
+            ) + f'; Total: ?{q["Q2_total_net_GMV"]:,.2f}',
+            '`gross_gmv_by_city + refund_gmv_by_original_city`'
+        ),
+        (
+            "3",
+            "What share of orders since launch are night orders?",
+            f'{q["Q3_night_order_share_percent"]:.2f}%',
+            '`100 * night_orders / since_launch_orders`'
+        ),
+        (
+            "4",
+            "What is average order value (GMV) at night and during the day?",
+            (
+                f'Night: ?{q["Q4_AOV"]["Night"]:,.2f}; '
+                f'Day: ?{q["Q4_AOV"]["Day"]:,.2f}'
+            ),
+            '`groupby(period)["gmv"].mean()`'
+        ),
+        (
+            "5",
+            "What percentage of orders are on time at night and during the day?",
+            (
+                f'Night: {q["Q5_on_time_percent"]["Night"]:.2f}%; '
+                f'Day: {q["Q5_on_time_percent"]["Day"]:.2f}%'
+            ),
+            '`100 * mean(delivered_minutes <= promised_minutes)` by period'
+        ),
+        (
+            "6",
+            "What is contribution margin per order at night and during the day, including night-store costs?",
+            (
+                f'Night variable: ?{q["Q6_contribution_per_order"]["Night_variable_before_fixed_store_cost"]:.2f}; '
+                f'Night fully loaded: ?{q["Q6_contribution_per_order"]["Night_fully_loaded_after_fixed_store_cost"]:.2f}; '
+                f'Day: ?{q["Q6_contribution_per_order"]["Day_contribution"]:.2f}'
+            ),
+            '`(night variable contribution - total night fixed store cost) / night orders`; day mean contribution'
+        ),
+        (
+            "7",
+            "Which city has the most negative fully-loaded contribution per night order?",
+            "; ".join(
+                f'{city}: ?{value:.2f}'
+                for city, value in sorted(
+                    q["Q7_city_night_fully_loaded_contribution_per_order"].items(),
+                    key=lambda item: item[1]
+                )
+            ),
+            '`groupby(city).night_fully_loaded_contribution.mean().sort_values()`'
+        ),
+        (
+            "8",
+            "What percentage of customers with at least one night order placed two or more?",
+            (
+                f'{q["Q8_night_repeat_rate_percent"]:.2f}% '
+                f'({q["Q8_repeat_night_customers"]:,} / '
+                f'{q["Q8_night_customers"]:,} customers)'
+            ),
+            '`100 * customers_with_2plus_night_orders / customers_with_1plus_night_order`'
+        ),
+        (
+            "9",
+            "What is the refund rate as a percentage of GMV at night and during the day?",
+            (
+                f'Night: {q["Q9_refund_rate_percent_gmv_basis"]["Night"]:.2f}%; '
+                f'Day: {q["Q9_refund_rate_percent_gmv_basis"]["Day"]:.2f}%'
+            ),
+            '`100 * abs(refunded_gmv_by_original_period) / gross_gmv_by_period`'
+        ),
+        (
+            "10",
+            "How many duplicate order rows were removed?",
+            f'{q["Q10_duplicate_rows_removed"]:,}',
+            '`audit["total_raw_duplicate_rows"]`'
+        ),
+        (
+            "11",
+            "How many raw rows had timestamps stamped UTC?",
+            f'{q["Q11_UTC_timestamp_rows"]:,}',
+            '`audit["utc_timestamp_rows"]`'
+        ),
+        (
+            "12",
+            "What were night orders per assigned user in free delivery versus control, and the percentage lift?",
+            (
+                f'Control: {q12_control:.6f}; '
+                f'Free delivery: {q12_treatment:.6f}; '
+                f'Lift: +{q12_lift:.2f}%'
+            ),
+            '`mean(night_orders per assigned user, including zero-order users)`; `(treatment / control - 1) * 100`'
+        )
+    ]
+
+    for number, question, answer, calculation in answer_rows:
+        lines.append(
+            f"| {number} | {question} | {answer} | {calculation} |"
+        )
+
+    lines.append("")
+    lines.append(
+        "Q12 uses an intent-to-treat comparison: all assigned users, "
+        "including users with zero night orders, remain in their "
+        "original experiment group."
+    )
+    lines.append("")
+
     for key, value in business_answers.items():
 
         lines.append(
@@ -2349,6 +3283,20 @@ def generate_markdown_report(
 
     lines.append(
         "- Shared fixed store costs are excluded from the primary experiment outcome."
+    )
+
+    lines.append("")
+
+    lines.append(
+        "- AOV is reported separately from GMV per assigned user. "
+        "Pooled order-level AOV and customer-level AOV are calculated "
+        "among purchasers only."
+    )
+
+    lines.append(
+        "- The exploratory AOV comparison is conditional on purchasing; "
+        "it is not an unconditional causal estimate and is not included "
+        "in the existing Holm-adjusted testing family."
     )
 
     lines.append("")
@@ -2430,6 +3378,13 @@ def generate_markdown_report(
     )
 
     lines.append("")
+
+    lines.extend([
+        generate_statistical_validation_markdown(
+            statistical_validation
+        ),
+        ""
+    ])
 
     lines.append(
         "## Weekly Experiment Trend"
@@ -2588,6 +3543,70 @@ def generate_markdown_report(
 
     lines.append("")
 
+    lines.append("## City x Hour-Band Unit Economics")
+    lines.append("")
+    lines.append(
+        "Population: cleaned delivered post-launch orders. "
+        "All hour bands use Asia/Kolkata (IST)."
+    )
+    lines.append("")
+    lines.append(
+        "| City | Hour band (IST) | Orders | Net revenue (?) | "
+        "Rider cost (?) | Variable contribution (?) | "
+        "Allocated fixed cost (?) | Fully-loaded contribution (?) | "
+        "Variable/order (?) | Fully-loaded/order (?) |"
+    )
+    lines.append(
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
+    )
+
+    def report_money(value):
+        return "N/A" if value is None else f"{value:,.2f}"
+
+    for row in hour_band_economics["city_hour_band"]:
+        lines.append(
+            f'| {row["city"]} '
+            f'| {row["hour_band"]} '
+            f'| {row["orders"]:,} '
+            f'| {report_money(row["net_revenue"])} '
+            f'| {report_money(row["rider_cost"])} '
+            f'| {report_money(row["variable_contribution"])} '
+            f'| {report_money(row["allocated_fixed_cost"])} '
+            f'| {report_money(row["fully_loaded_contribution"])} '
+            f'| {report_money(row["variable_contribution_per_order"])} '
+            f'| {report_money(row["fully_loaded_contribution_per_order"])} |'
+        )
+
+    lines.append("")
+    lines.append("### Consolidated Hour-Band Totals")
+    lines.append("")
+    lines.append(
+        "| Hour band (IST) | Orders | Variable contribution (?) | "
+        "Fully-loaded contribution (?) |"
+    )
+    lines.append("|---|---:|---:|---:|")
+
+    for row in hour_band_economics["totals_by_hour_band"]:
+        lines.append(
+            f'| {row["hour_band"]} '
+            f'| {row["orders"]:,} '
+            f'| {row["variable_contribution"]:,.2f} '
+            f'| {row["fully_loaded_contribution"]:,.2f} |'
+        )
+
+    lines.append("")
+    lines.append(
+        "N/A indicates that per-order contribution is undefined "
+        "because the corresponding city/hour-band combination has zero orders."
+    )
+    lines.append("")
+    lines.append("### Detailed Machine-Readable Economics")
+    lines.append("")
+    lines.append("```json")
+    lines.append(json.dumps(json_safe(hour_band_economics), indent=2, ensure_ascii=False))
+    lines.append("```")
+    lines.append("")
+
     lines.append(
         "## Contribution Margin Formula"
     )
@@ -2699,6 +3718,14 @@ def main():
         "   Unit economics completed."
     )
 
+    print("   Calculating city x hour-band economics...")
+
+    hour_band_economics = calculate_city_hour_band_economics(
+        orders
+    )
+
+    print("   City x hour-band economics completed.")
+
     print(
         "   Fixed-cost reconciliation difference: "
         f"₹{store_audit['fixed_cost_reconciliation_difference']:,.2f}"
@@ -2741,7 +3768,21 @@ def main():
         f"   Weekly trend rows: {len(weekly_trend)}"
     )
 
-    print("\n6. Calculating refund sensitivity...")
+    print("\n6. Recalculating experiment statistical validation...")
+
+    statistical_validation = calculate_experiment_statistical_validation(
+        orders,
+        assignments,
+        experiment
+    )
+
+    print("   Statistical validation completed.")
+    print(
+        "   Holm-significant tests: "
+        f"{statistical_validation['holm_multiple_testing']['significant_tests']}/8"
+    )
+
+    print("\n7. Calculating refund sensitivity...")
 
     refund_sensitivity = calculate_refund_sensitivity(
         business_answers,
@@ -2754,47 +3795,9 @@ def main():
         "   Refund sensitivity completed."
     )
 
-    # Preserve previously validated statistical results.
-    results_path = REPORTS_DIR / "business_results.json"
-    markdown_path = REPORTS_DIR / "business_answers.md"
+    print("\n8. Generating final reports...")
 
-    previous_results = {}
-    previous_markdown = ""
 
-    if results_path.exists():
-        previous_results = json.loads(
-            results_path.read_text(encoding="utf-8")
-        )
-
-    if markdown_path.exists():
-        previous_markdown = markdown_path.read_text(
-            encoding="utf-8"
-        )
-
-    statistical_validation = previous_results.get(
-        "experiment_statistical_validation"
-    )
-
-    statistical_heading = (
-        "## Statistical Trend and Multiple-Testing Validation"
-    )
-
-    statistical_section = ""
-
-    if statistical_heading in previous_markdown:
-        start = previous_markdown.index(statistical_heading)
-        next_heading = previous_markdown.find(
-            "\n## ",
-            start + len(statistical_heading)
-        )
-
-        statistical_section = (
-            previous_markdown[start:next_heading]
-            if next_heading != -1
-            else previous_markdown[start:]
-        )
-
-    print("\n7. Generating final reports...")
 
     results = {
 
@@ -2812,14 +3815,11 @@ def main():
 
         "refund_sensitivity": refund_sensitivity,
 
-        "store_cost_audit": store_audit
+        "store_cost_audit": store_audit,
+        "city_hour_band_economics": hour_band_economics,
+        "experiment_statistical_validation": statistical_validation
 
     }
-
-    if statistical_validation is not None:
-        results["experiment_statistical_validation"] = (
-            statistical_validation
-        )
 
     results_path = (
         REPORTS_DIR / "business_results.json"
@@ -2852,23 +3852,13 @@ def main():
 
         refund_sensitivity,
 
-        store_audit
+        store_audit,
+
+        hour_band_economics,
+
+        statistical_validation
 
     )
-
-    if statistical_section:
-        refund_heading = "## Refund Sensitivity"
-
-        if refund_heading in markdown:
-            markdown = markdown.replace(
-                refund_heading,
-                statistical_section + "\n\n" + refund_heading,
-                1
-            )
-        else:
-            raise RuntimeError(
-                "Refund section missing; statistical section not inserted."
-            )
 
     markdown_path.write_text(
         markdown,

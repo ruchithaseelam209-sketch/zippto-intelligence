@@ -1,0 +1,323 @@
+{
+  "title": "Zippto Four-Week Demand Forecast",
+  "forecast_start": "2026-11-23",
+  "forecast_end": "2026-12-14",
+  "historical_weeks": 8,
+  "training_weeks": 6,
+  "holdout_weeks": 2,
+  "historical_orders": 173726,
+  "weekly_history": [
+    {
+      "week_start": "2026-09-28",
+      "Bengaluru": 7482,
+      "Gurugram": 3875,
+      "Hyderabad": 3896,
+      "Mumbai": 6701,
+      "total": 21954
+    },
+    {
+      "week_start": "2026-10-05",
+      "Bengaluru": 7392,
+      "Gurugram": 3874,
+      "Hyderabad": 3920,
+      "Mumbai": 6723,
+      "total": 21909
+    },
+    {
+      "week_start": "2026-10-12",
+      "Bengaluru": 7355,
+      "Gurugram": 3956,
+      "Hyderabad": 3889,
+      "Mumbai": 6768,
+      "total": 21968
+    },
+    {
+      "week_start": "2026-10-19",
+      "Bengaluru": 7383,
+      "Gurugram": 3839,
+      "Hyderabad": 3822,
+      "Mumbai": 6613,
+      "total": 21657
+    },
+    {
+      "week_start": "2026-10-26",
+      "Bengaluru": 7273,
+      "Gurugram": 3853,
+      "Hyderabad": 3762,
+      "Mumbai": 6534,
+      "total": 21422
+    },
+    {
+      "week_start": "2026-11-02",
+      "Bengaluru": 7340,
+      "Gurugram": 3937,
+      "Hyderabad": 3766,
+      "Mumbai": 6751,
+      "total": 21794
+    },
+    {
+      "week_start": "2026-11-09",
+      "Bengaluru": 7292,
+      "Gurugram": 3851,
+      "Hyderabad": 3778,
+      "Mumbai": 6627,
+      "total": 21548
+    },
+    {
+      "week_start": "2026-11-16",
+      "Bengaluru": 7232,
+      "Gurugram": 3824,
+      "Hyderabad": 3809,
+      "Mumbai": 6609,
+      "total": 21474
+    }
+  ],
+  "model_validation": {
+    "Bengaluru": {
+      "historical_average": {
+        "mae": 108.8333,
+        "mape_percent": 1.5004,
+        "predictions": [
+          7370.83,
+          7370.83
+        ]
+      },
+      "linear_trend": {
+        "mae": 15.1571,
+        "mape_percent": 0.2082,
+        "predictions": [
+          7266.93,
+          7237.25
+        ]
+      }
+    },
+    "Gurugram": {
+      "historical_average": {
+        "mae": 51.5,
+        "mape_percent": 1.3433,
+        "predictions": [
+          3889.0,
+          3889.0
+        ]
+      },
+      "linear_trend": {
+        "mae": 66.3571,
+        "mape_percent": 1.7306,
+        "predictions": [
+          3902.0,
+          3905.71
+        ]
+      }
+    },
+    "Hyderabad": {
+      "historical_average": {
+        "mae": 49.0,
+        "mape_percent": 1.2934,
+        "predictions": [
+          3842.5,
+          3842.5
+        ]
+      },
+      "linear_trend": {
+        "mae": 87.1143,
+        "mape_percent": 2.2929,
+        "predictions": [
+          3723.4,
+          3689.37
+        ]
+      }
+    },
+    "Mumbai": {
+      "historical_average": {
+        "mae": 63.6667,
+        "mape_percent": 0.9622,
+        "predictions": [
+          6681.67,
+          6681.67
+        ]
+      },
+      "linear_trend": {
+        "mae": 9.7238,
+        "mape_percent": 0.147,
+        "predictions": [
+          6634.47,
+          6620.98
+        ]
+      }
+    }
+  },
+  "city_forecasts": {
+    "Bengaluru": {
+      "selected_model": "linear_trend",
+      "residual_standard_deviation": 38.4386,
+      "weekly_forecast": [
+        {
+          "week_start": "2026-11-23",
+          "forecast_orders": 7215,
+          "lower_95": 7096,
+          "upper_95": 7334
+        },
+        {
+          "week_start": "2026-11-30",
+          "forecast_orders": 7186,
+          "lower_95": 7058,
+          "upper_95": 7314
+        },
+        {
+          "week_start": "2026-12-07",
+          "forecast_orders": 7158,
+          "lower_95": 7020,
+          "upper_95": 7295
+        },
+        {
+          "week_start": "2026-12-14",
+          "forecast_orders": 7129,
+          "lower_95": 6981,
+          "upper_95": 7277
+        }
+      ]
+    },
+    "Gurugram": {
+      "selected_model": "historical_average",
+      "residual_standard_deviation": 46.8323,
+      "weekly_forecast": [
+        {
+          "week_start": "2026-11-23",
+          "forecast_orders": 3876,
+          "lower_95": 3748,
+          "upper_95": 4004
+        },
+        {
+          "week_start": "2026-11-30",
+          "forecast_orders": 3876,
+          "lower_95": 3748,
+          "upper_95": 4004
+        },
+        {
+          "week_start": "2026-12-07",
+          "forecast_orders": 3876,
+          "lower_95": 3748,
+          "upper_95": 4004
+        },
+        {
+          "week_start": "2026-12-14",
+          "forecast_orders": 3876,
+          "lower_95": 3748,
+          "upper_95": 4004
+        }
+      ]
+    },
+    "Hyderabad": {
+      "selected_model": "historical_average",
+      "residual_standard_deviation": 63.0935,
+      "weekly_forecast": [
+        {
+          "week_start": "2026-11-23",
+          "forecast_orders": 3830,
+          "lower_95": 3658,
+          "upper_95": 4002
+        },
+        {
+          "week_start": "2026-11-30",
+          "forecast_orders": 3830,
+          "lower_95": 3658,
+          "upper_95": 4002
+        },
+        {
+          "week_start": "2026-12-07",
+          "forecast_orders": 3830,
+          "lower_95": 3658,
+          "upper_95": 4002
+        },
+        {
+          "week_start": "2026-12-14",
+          "forecast_orders": 3830,
+          "lower_95": 3658,
+          "upper_95": 4002
+        }
+      ]
+    },
+    "Mumbai": {
+      "selected_model": "linear_trend",
+      "residual_standard_deviation": 79.3151,
+      "weekly_forecast": [
+        {
+          "week_start": "2026-11-23",
+          "forecast_orders": 6599,
+          "lower_95": 6353,
+          "upper_95": 6845
+        },
+        {
+          "week_start": "2026-11-30",
+          "forecast_orders": 6584,
+          "lower_95": 6320,
+          "upper_95": 6847
+        },
+        {
+          "week_start": "2026-12-07",
+          "forecast_orders": 6569,
+          "lower_95": 6285,
+          "upper_95": 6852
+        },
+        {
+          "week_start": "2026-12-14",
+          "forecast_orders": 6554,
+          "lower_95": 6249,
+          "upper_95": 6858
+        }
+      ]
+    }
+  },
+  "weekly_forecasts": [
+    {
+      "week_start": "2026-11-23",
+      "city_forecasts": {
+        "Bengaluru": 7215,
+        "Gurugram": 3876,
+        "Hyderabad": 3830,
+        "Mumbai": 6599
+      },
+      "total_forecast": 21520
+    },
+    {
+      "week_start": "2026-11-30",
+      "city_forecasts": {
+        "Bengaluru": 7186,
+        "Gurugram": 3876,
+        "Hyderabad": 3830,
+        "Mumbai": 6584
+      },
+      "total_forecast": 21476
+    },
+    {
+      "week_start": "2026-12-07",
+      "city_forecasts": {
+        "Bengaluru": 7158,
+        "Gurugram": 3876,
+        "Hyderabad": 3830,
+        "Mumbai": 6569
+      },
+      "total_forecast": 21433
+    },
+    {
+      "week_start": "2026-12-14",
+      "city_forecasts": {
+        "Bengaluru": 7129,
+        "Gurugram": 3876,
+        "Hyderabad": 3830,
+        "Mumbai": 6554
+      },
+      "total_forecast": 21389
+    }
+  ],
+  "four_week_total": 85818,
+  "methodology": "City-level model selection uses a six-week training period and two-week holdout comparison. Bengaluru and Mumbai use linear trends; Gurugram and Hyderabad use historical averages. Approximate model-conditional 95% prediction intervals are calculated from residual variation. Only eight historical weeks are available.",
+  "limitations": [
+    "Only eight post-launch weekly observations are available.",
+    "Two holdout weeks provide limited model-selection evidence.",
+    "Intervals rely on approximate residual assumptions.",
+    "No seasonal or holiday effects are estimated.",
+    "Forecasts assume recent operating conditions continue.",
+    "Total forecast is the sum of city point forecasts; city interval endpoints must not be added as a total interval."
+  ]
+}
