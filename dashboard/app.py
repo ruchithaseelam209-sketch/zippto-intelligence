@@ -1,6 +1,8 @@
 from pathlib import Path
 from datetime import timedelta
 import json
+import tempfile
+import requests
 
 import pandas as pd
 import plotly.express as px
@@ -31,6 +33,7 @@ REFUNDS_FILE = PROCESSED / "refunds_clean.csv"
 STORES_FILE = PROCESSED / "stores_clean.csv"
 RIDER_FILE = ROOT / "data" / "cost_rider_by_hour.csv"
 COSTS_FILE = ROOT / "data" / "cost_sheet.json"
+EXPERIMENT_ASSIGNMENTS_FILE = ROOT / "data" / "experiment_assignment.csv"
 LAUNCH_DATE = pd.Timestamp("2026-09-28", tz="Asia/Kolkata")
 
 st.set_page_config(
@@ -624,16 +627,169 @@ stats = results["experiment_statistical_validation"]
 
 weekly = pd.DataFrame(results["weekly_experiment_trend"])
 
+
+
+# ============================================================
+# PRIVATE OPERATIONAL DATA ? SECURE GITHUB DOWNLOAD
+# ============================================================
+
+PRIVATE_DATA_FILES = {
+    "orders_clean.csv": "data/processed/orders_clean.csv",
+    "refunds_clean.csv": "data/processed/refunds_clean.csv",
+    "stores_clean.csv": "data/processed/stores_clean.csv",
+    "cost_rider_by_hour.csv": "data/cost_rider_by_hour.csv",
+    "cost_sheet.json": "data/cost_sheet.json",
+    "experiment_assignment.csv": "data/experiment_assignment.csv",
+}
+
+
+def download_private_operational_data():
+    """
+    Download private Zippto datasets using a read-only GitHub token
+    stored exclusively in Streamlit Secrets.
+
+    Files are written atomically to the system temporary directory.
+    The token is never written to disk or displayed.
+    """
+
+    try:
+        token = st.secrets["GITHUB_TOKEN"]
+        repository = st.secrets["GITHUB_REPOSITORY"]
+        branch = st.secrets["GITHUB_BRANCH"]
+
+    except Exception:
+        st.error(
+            "Private data connection is not configured. "
+            "Check GITHUB_TOKEN, GITHUB_REPOSITORY and "
+            "GITHUB_BRANCH in Streamlit Secrets."
+        )
+        st.stop()
+
+    if not token or not repository or not branch:
+        st.error("Private GitHub configuration contains an empty value.")
+        st.stop()
+
+    if not re.fullmatch(
+        r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+        str(repository)
+    ):
+        st.error("Invalid private GitHub repository configuration.")
+        st.stop()
+
+    cache_directory = (
+        Path(tempfile.gettempdir()) / "zippto_private_operational_data"
+    )
+
+    cache_directory.mkdir(parents=True, exist_ok=True)
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github.raw+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    downloaded_paths = {}
+
+    for filename, repository_path in PRIVATE_DATA_FILES.items():
+
+        destination = cache_directory / filename
+
+        # Reuse completed cached files between Streamlit reruns.
+        if destination.is_file() and destination.stat().st_size > 0:
+            downloaded_paths[filename] = destination
+            continue
+
+        url = (
+            f"https://api.github.com/repos/{repository}/contents/"
+            f"{repository_path}"
+        )
+
+        temporary_path = destination.with_suffix(
+            destination.suffix + ".part"
+        )
+
+        try:
+            with requests.get(
+                url,
+                headers=headers,
+                params={"ref": branch},
+                stream=True,
+                timeout=(20, 180),
+            ) as response:
+
+                if response.status_code == 401:
+                    raise RuntimeError(
+                        "GitHub authentication failed. Check the token."
+                    )
+
+                if response.status_code == 403:
+                    raise RuntimeError(
+                        "GitHub access denied. Check repository permissions."
+                    )
+
+                if response.status_code == 404:
+                    raise RuntimeError(
+                        f"Private repository file not found: {filename}"
+                    )
+
+                response.raise_for_status()
+
+                with open(temporary_path, "wb") as output:
+                    for chunk in response.iter_content(
+                        chunk_size=1024 * 1024
+                    ):
+                        if chunk:
+                            output.write(chunk)
+
+            if not temporary_path.exists():
+                raise RuntimeError("Download did not produce a file.")
+
+            if temporary_path.stat().st_size == 0:
+                raise RuntimeError("Downloaded file is empty.")
+
+            temporary_path.replace(destination)
+
+            downloaded_paths[filename] = destination
+
+        except Exception as exc:
+
+            if temporary_path.exists():
+                temporary_path.unlink()
+
+            raise RuntimeError(
+                f"Unable to retrieve private dataset {filename}: {exc}"
+            ) from None
+
+    return downloaded_paths
+
+
+try:
+    _private_data_paths = download_private_operational_data()
+
+    ORDERS_FILE = _private_data_paths["orders_clean.csv"]
+    REFUNDS_FILE = _private_data_paths["refunds_clean.csv"]
+    STORES_FILE = _private_data_paths["stores_clean.csv"]
+    RIDER_FILE = _private_data_paths["cost_rider_by_hour.csv"]
+    COSTS_FILE = _private_data_paths["cost_sheet.json"]
+    EXPERIMENT_ASSIGNMENTS_FILE = (
+        _private_data_paths["experiment_assignment.csv"]
+    )
+
+except Exception as exc:
+    st.error(f"Private operational data connection failed: {exc}")
+    st.stop()
+
+
 # ============================================================
 # CLEANED DATA AND UNIT ECONOMICS
 # ============================================================
 
 for required_file in [
     ORDERS_FILE, REFUNDS_FILE, STORES_FILE,
-    RIDER_FILE, COSTS_FILE
+    RIDER_FILE, COSTS_FILE, EXPERIMENT_ASSIGNMENTS_FILE
 ]:
-    if not required_file.exists():
-        st.error(f"Required project file missing: {required_file.name}")
+    if not required_file.is_file() or required_file.stat().st_size == 0:
+        st.error(f"Private operational file is unavailable: {required_file.name}")
         st.stop()
 
 
@@ -1275,7 +1431,7 @@ st.sidebar.multiselect(
 
 # EXPERIMENT GROUP FILTER
 _experiment_assignments = pd.read_csv(
-    ROOT / "data" / "experiment_assignment.csv"
+    EXPERIMENT_ASSIGNMENTS_FILE
 )
 
 _experiment_group_options = sorted(
