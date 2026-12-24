@@ -1,6 +1,7 @@
-from pathlib import Path
+﻿from pathlib import Path
 from datetime import timedelta
 import json
+import re
 import tempfile
 import requests
 
@@ -38,7 +39,7 @@ LAUNCH_DATE = pd.Timestamp("2026-09-28", tz="Asia/Kolkata")
 
 st.set_page_config(
     page_title="Zippto Intelligence",
-    page_icon="🌙",
+    page_icon="ðŸŒ™",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -965,7 +966,7 @@ except Exception as exc:
 
 
 
-money = lambda x: f"₹{x:,.2f}"
+money = lambda x: f"â‚¹{x:,.2f}"
 percent = lambda x: f"{x:.2f}%"
 
 st.markdown("""
@@ -996,7 +997,7 @@ st.caption(
 # SIDEBAR
 # ============================================================
 
-st.sidebar.title("🌙 Navigation")
+st.sidebar.title("ðŸŒ™ Navigation")
 
 section = st.sidebar.radio(
     "Select analysis",
@@ -1744,7 +1745,7 @@ if section == "Executive Overview":
     st.error(
         "KEY FINDING: Night operations generate positive variable "
         "contribution but become loss-making after fixed store costs. "
-        "The fully-loaded night contribution is ₹21.52 negative per order."
+        "The fully-loaded night contribution is â‚¹21.52 negative per order."
     )
 
     st.subheader("Contribution breakdown")
@@ -2364,7 +2365,7 @@ elif section == "Statistical Validation":
     st.subheader("Interpretation")
 
     for statement in stats["interpretation"]:
-        st.write("• " + str(statement))
+        st.write("â€¢ " + str(statement))
 
     st.caption(
         "Holm correction applies to the eight specified statistical tests "
@@ -2742,3 +2743,4 @@ st.caption(
     "Zippto Intelligence | Night Owl Business Analysis | "
     "Metrics loaded from validated analysis outputs."
 )
+
