@@ -1,0 +1,181 @@
+{
+  "project": "Zippto Intelligence",
+  "generated_at": "2026-12-23T14:06:19.153558+05:30",
+  "python_executable": "C:\\Users\\ruchi\\Downloads\\Zippto-Intelligence\\venv\\Scripts\\python.exe",
+  "passed": 31,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "M1 duplicate",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M1 test",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M1 refund",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M1 UTC",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M1 IST",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M2 rider",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M2 packaging",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M2 store",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M2 contribution",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M3 twelve question answers",
+      "passed": true,
+      "detail": "Verified all 12 numbered rows (Q1-Q12) in the consolidated business answer table. Every row includes a question, answer and supporting calculation."
+    },
+    {
+      "check": "M4 conversion",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M4 AOV",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M4 weekly",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M4 p-value",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M4 novelty interpretation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M4 AOV confidence interval explicitly reported",
+      "passed": true,
+      "detail": "{\"project\": \"Zippto Night Owl\", \"analysis_timezone\": \"Asia/Kolkata\", \"launch_date\": \"2026-09-28T00:00:00+05:30\", \"business_answers\": {\"Q1_clean_delivered_orders\": 316981, \"Q2_net_GMV_by_city_since_launch\": {\"Bengaluru\": 32123771.74, \"Mumbai\": 2916402"
+    },
+    {
+      "check": "M5 dashboard code: smart_week_starts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M5 dashboard code: smart_experiment_groups",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M5 dashboard code: week_start",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M5 dashboard code: experiment_group",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M5 dashboard code: multiselect",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "M5 Streamlit AppTest",
+      "passed": true,
+      "detail": "No app exceptions"
+    },
+    {
+      "check": "M6 CFO memo",
+      "passed": true,
+      "detail": "369 words"
+    },
+    {
+      "check": "M7 AI judgment report",
+      "passed": true,
+      "detail": "640 words"
+    },
+    {
+      "check": "Python compilation",
+      "passed": true,
+      "detail": "45 files checked; "
+    },
+    {
+      "check": "Pytest suite",
+      "passed": true,
+      "detail": "exit code 0"
+    },
+    {
+      "check": "JSON valid: business_results.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "JSON valid: data_quality_audit.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "JSON valid: night_user_daytime_analysis.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "JSON valid: four_week_demand_forecast.json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Raw dataset publication review",
+      "passed": true,
+      "detail": "Current Git index contains zero tracked CSV files. Organizer redistribution permission remains a separate manual review."
+    }
+  ],
+  "m3_detected_question_count": 12,
+  "m4_aov_ci_found": true,
+  "m4_novelty_interpretation_found": true,
+  "tracked_raw_csvs": [],
+  "manual_reviews_still_required": [
+    "Confirm raw dataset redistribution permission with the competition organizer."
+  ],
+  "status": "REVIEW_REQUIRED",
+  "tracked_raw_csv_files": [],
+  "git_status": [
+    "M reports/business_answers.md",
+    " M src/analyze_business.py",
+    "?? dashboard/app.py.backup_20261224_110109",
+    "?? reports/final_completion_report.json",
+    "?? reports/final_submission_audit.json"
+  ],
+  "latest_commit": "b888240 Fix active date range separator"
+}

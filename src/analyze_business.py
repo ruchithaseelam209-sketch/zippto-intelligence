@@ -3120,9 +3120,9 @@ def generate_markdown_report(
             "2",
             "What is net GMV by city since launch? Rank cities.",
             "; ".join(
-                f'{city}: ?{value:,.2f}'
+                f'{city}: ₹{value:,.2f}'
                 for city, value in q["Q2_net_GMV_by_city_since_launch"].items()
-            ) + f'; Total: ?{q["Q2_total_net_GMV"]:,.2f}',
+            ) + f'; Total: ₹{q["Q2_total_net_GMV"]:,.2f}',
             '`gross_gmv_by_city + refund_gmv_by_original_city`'
         ),
         (
@@ -3135,8 +3135,8 @@ def generate_markdown_report(
             "4",
             "What is average order value (GMV) at night and during the day?",
             (
-                f'Night: ?{q["Q4_AOV"]["Night"]:,.2f}; '
-                f'Day: ?{q["Q4_AOV"]["Day"]:,.2f}'
+                f'Night: ₹{q["Q4_AOV"]["Night"]:,.2f}; '
+                f'Day: ₹{q["Q4_AOV"]["Day"]:,.2f}'
             ),
             '`groupby(period)["gmv"].mean()`'
         ),
@@ -3153,9 +3153,9 @@ def generate_markdown_report(
             "6",
             "What is contribution margin per order at night and during the day, including night-store costs?",
             (
-                f'Night variable: ?{q["Q6_contribution_per_order"]["Night_variable_before_fixed_store_cost"]:.2f}; '
-                f'Night fully loaded: ?{q["Q6_contribution_per_order"]["Night_fully_loaded_after_fixed_store_cost"]:.2f}; '
-                f'Day: ?{q["Q6_contribution_per_order"]["Day_contribution"]:.2f}'
+                f'Night variable: ₹{q["Q6_contribution_per_order"]["Night_variable_before_fixed_store_cost"]:.2f}; '
+                f'Night fully loaded: ₹{q["Q6_contribution_per_order"]["Night_fully_loaded_after_fixed_store_cost"]:.2f}; '
+                f'Day: ₹{q["Q6_contribution_per_order"]["Day_contribution"]:.2f}'
             ),
             '`(night variable contribution - total night fixed store cost) / night orders`; day mean contribution'
         ),
@@ -3163,7 +3163,7 @@ def generate_markdown_report(
             "7",
             "Which city has the most negative fully-loaded contribution per night order?",
             "; ".join(
-                f'{city}: ?{value:.2f}'
+                f'{city}: ₹{value:.2f}'
                 for city, value in sorted(
                     q["Q7_city_night_fully_loaded_contribution_per_order"].items(),
                     key=lambda item: item[1]
@@ -3551,10 +3551,10 @@ def generate_markdown_report(
     )
     lines.append("")
     lines.append(
-        "| City | Hour band (IST) | Orders | Net revenue (?) | "
-        "Rider cost (?) | Variable contribution (?) | "
-        "Allocated fixed cost (?) | Fully-loaded contribution (?) | "
-        "Variable/order (?) | Fully-loaded/order (?) |"
+        "| City | Hour band (IST) | Orders | Net revenue (₹) | "
+        "Rider cost (₹) | Variable contribution (₹) | "
+        "Allocated fixed cost (₹) | Fully-loaded contribution (₹) | "
+        "Variable/order (₹) | Fully-loaded/order (₹) |"
     )
     lines.append(
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
@@ -3581,8 +3581,8 @@ def generate_markdown_report(
     lines.append("### Consolidated Hour-Band Totals")
     lines.append("")
     lines.append(
-        "| Hour band (IST) | Orders | Variable contribution (?) | "
-        "Fully-loaded contribution (?) |"
+        "| Hour band (IST) | Orders | Variable contribution (₹) | "
+        "Fully-loaded contribution (₹) |"
     )
     lines.append("|---|---:|---:|---:|")
 

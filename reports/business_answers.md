@@ -19,12 +19,12 @@ The following table answers all 12 questions in data/questions.md. Supporting ex
 | Q | Business question | Answer | Supporting calculation / query |
 |---:|---|---|---|
 | 1 | How many delivered orders after cleaning (all 16 weeks)? | 316,981 | `len(cleaned_delivered_orders)` |
-| 2 | What is net GMV by city since launch? Rank cities. | Bengaluru: ?32,123,771.74; Mumbai: ?29,164,027.49; Gurugram: ?17,017,372.66; Hyderabad: ?16,815,852.52; Total: ?95,121,024.41 | `gross_gmv_by_city + refund_gmv_by_original_city` |
+| 2 | What is net GMV by city since launch? Rank cities. | Bengaluru: ₹32,123,771.74; Mumbai: ₹29,164,027.49; Gurugram: ₹17,017,372.66; Hyderabad: ₹16,815,852.52; Total: ₹95,121,024.41 | `gross_gmv_by_city + refund_gmv_by_original_city` |
 | 3 | What share of orders since launch are night orders? | 16.89% | `100 * night_orders / since_launch_orders` |
-| 4 | What is average order value (GMV) at night and during the day? | Night: ?475.08; Day: ?575.30 | `groupby(period)["gmv"].mean()` |
+| 4 | What is average order value (GMV) at night and during the day? | Night: ₹475.08; Day: ₹575.30 | `groupby(period)["gmv"].mean()` |
 | 5 | What percentage of orders are on time at night and during the day? | Night: 80.31%; Day: 66.58% | `100 * mean(delivered_minutes <= promised_minutes)` by period |
-| 6 | What is contribution margin per order at night and during the day, including night-store costs? | Night variable: ?48.71; Night fully loaded: ?-21.52; Day: ?97.17 | `(night variable contribution - total night fixed store cost) / night orders`; day mean contribution |
-| 7 | Which city has the most negative fully-loaded contribution per night order? | Hyderabad: ?-52.14; Gurugram: ?-50.65; Mumbai: ?-9.41; Bengaluru: ?-1.77 | `groupby(city).night_fully_loaded_contribution.mean().sort_values()` |
+| 6 | What is contribution margin per order at night and during the day, including night-store costs? | Night variable: ₹48.71; Night fully loaded: ₹-21.52; Day: ₹97.17 | `(night variable contribution - total night fixed store cost) / night orders`; day mean contribution |
+| 7 | Which city has the most negative fully-loaded contribution per night order? | Hyderabad: ₹-52.14; Gurugram: ₹-50.65; Mumbai: ₹-9.41; Bengaluru: ₹-1.77 | `groupby(city).night_fully_loaded_contribution.mean().sort_values()` |
 | 8 | What percentage of customers with at least one night order placed two or more? | 85.72% (7,687 / 8,968 customers) | `100 * customers_with_2plus_night_orders / customers_with_1plus_night_order` |
 | 9 | What is the refund rate as a percentage of GMV at night and during the day? | Night: 2.72%; Day: 1.81% | `100 * abs(refunded_gmv_by_original_period) / gross_gmv_by_period` |
 | 10 | How many duplicate order rows were removed? | 3,702 | `audit["total_raw_duplicate_rows"]` |
@@ -472,7 +472,7 @@ The exploratory purchaser-only AOV comparison is not part of this eight-test fam
 
 Population: cleaned delivered post-launch orders. All hour bands use Asia/Kolkata (IST).
 
-| City | Hour band (IST) | Orders | Net revenue (?) | Rider cost (?) | Variable contribution (?) | Allocated fixed cost (?) | Fully-loaded contribution (?) | Variable/order (?) | Fully-loaded/order (?) |
+| City | Hour band (IST) | Orders | Net revenue (₹) | Rider cost (₹) | Variable contribution (₹) | Allocated fixed cost (₹) | Fully-loaded contribution (₹) | Variable/order (₹) | Fully-loaded/order (₹) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Bengaluru | 00-03 | 10,070 | 1,151,934.28 | 584,060.00 | 497,384.28 | 515,200.00 | -17,815.72 | 49.39 | -1.77 |
 | Bengaluru | 04-05 | 0 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | N/A | N/A |
@@ -493,7 +493,7 @@ Population: cleaned delivered post-launch orders. All hour bands use Asia/Kolkat
 
 ### Consolidated Hour-Band Totals
 
-| Hour band (IST) | Orders | Variable contribution (?) | Fully-loaded contribution (?) |
+| Hour band (IST) | Orders | Variable contribution (₹) | Fully-loaded contribution (₹) |
 |---|---:|---:|---:|
 | 00-03 | 29,343 | 1,429,286.57 | -631,513.43 |
 | 04-05 | 0 | 0.00 | 0.00 |

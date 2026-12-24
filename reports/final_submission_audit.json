@@ -1,0 +1,190 @@
+{
+  "audit_timestamp": "2026-12-23T14:10:24.582997+05:30",
+  "project": "Zippto Intelligence",
+  "audit_type": "Read-only submission readiness audit",
+  "summary": {
+    "passed": 31,
+    "review_required": 1,
+    "failed": 0,
+    "total_checks": 32,
+    "status": "REVIEW_REQUIRED"
+  },
+  "checks": [
+    {
+      "check": "Required file: data/processed/data_quality_audit.json",
+      "status": "PASS",
+      "detail": "exists=True, bytes=1645"
+    },
+    {
+      "check": "Required file: reports/business_results.json",
+      "status": "PASS",
+      "detail": "exists=True, bytes=25365"
+    },
+    {
+      "check": "Required file: reports/business_answers.md",
+      "status": "PASS",
+      "detail": "exists=True, bytes=26654"
+    },
+    {
+      "check": "Required file: reports/cfo_memo.md",
+      "status": "PASS",
+      "detail": "exists=True, bytes=2905"
+    },
+    {
+      "check": "Required file: reports/ai_judgment.md",
+      "status": "PASS",
+      "detail": "exists=True, bytes=5006"
+    },
+    {
+      "check": "Required file: reports/night_user_daytime_analysis.json",
+      "status": "PASS",
+      "detail": "exists=True, bytes=1933"
+    },
+    {
+      "check": "Required file: reports/night_user_daytime_analysis.md",
+      "status": "PASS",
+      "detail": "exists=True, bytes=1809"
+    },
+    {
+      "check": "Required file: reports/four_week_demand_forecast.json",
+      "status": "PASS",
+      "detail": "exists=True, bytes=8005"
+    },
+    {
+      "check": "Required file: reports/four_week_demand_forecast.md",
+      "status": "PASS",
+      "detail": "exists=True, bytes=3184"
+    },
+    {
+      "check": "Required file: src/ask_your_data.py",
+      "status": "PASS",
+      "detail": "exists=True, bytes=27997"
+    },
+    {
+      "check": "Required file: dashboard/app.py",
+      "status": "PASS",
+      "detail": "exists=True, bytes=70637"
+    },
+    {
+      "check": "Required file: README.md",
+      "status": "PASS",
+      "detail": "exists=True, bytes=4559"
+    },
+    {
+      "check": "M1 Data quality audit",
+      "status": "PASS",
+      "detail": "Data quality audit JSON exists; inspect its recorded counts and cleaning decisions."
+    },
+    {
+      "check": "M2 Unit economics",
+      "status": "PASS",
+      "detail": "Unit economics structures present in business results."
+    },
+    {
+      "check": "M3 Business questions",
+      "status": "PASS",
+      "detail": "18 answer entries in JSON."
+    },
+    {
+      "check": "M4 Experiment analysis",
+      "status": "PASS",
+      "detail": "Experiment analysis present; 4 comparison entries have primary confidence intervals."
+    },
+    {
+      "check": "Exploratory AOV confidence interval",
+      "status": "PASS",
+      "detail": "Difference=-0.45; CI=[-6.447982, 5.55794]; p=0.8844623442198324"
+    },
+    {
+      "check": "M5 Dashboard",
+      "status": "PASS",
+      "detail": "Dashboard source exists; automated AppTest will be run below."
+    },
+    {
+      "check": "M6 CFO memo",
+      "status": "PASS",
+      "detail": "2905 bytes"
+    },
+    {
+      "check": "M7 AI judgment",
+      "status": "PASS",
+      "detail": "5006 bytes"
+    },
+    {
+      "check": "Bonus: night_user_daytime_analysis.json",
+      "status": "PASS",
+      "detail": "1933 bytes"
+    },
+    {
+      "check": "Bonus: four_week_demand_forecast.json",
+      "status": "PASS",
+      "detail": "8005 bytes"
+    },
+    {
+      "check": "Night order share 16.89%",
+      "status": "PASS",
+      "detail": "Expected numeric value approximately 16.89"
+    },
+    {
+      "check": "Night fully-loaded contribution/order -21.52",
+      "status": "PASS",
+      "detail": "Expected numeric value approximately -21.52"
+    },
+    {
+      "check": "Day contribution/order 97.17",
+      "status": "PASS",
+      "detail": "Expected numeric value approximately 97.17"
+    },
+    {
+      "check": "Python source compilation",
+      "status": "PASS",
+      "detail": "9003 Python files discovered; 0 syntax errors."
+    },
+    {
+      "check": "Pytest",
+      "status": "PASS",
+      "detail": "........                                                                 [100%]\n8 passed in 0.06s"
+    },
+    {
+      "check": "Streamlit AppTest",
+      "status": "PASS",
+      "detail": "App exceptions: 0\nSTREAMLIT APPTEST PASSED"
+    },
+    {
+      "check": "Week filter default conflict",
+      "status": "PASS",
+      "detail": "No conflicting default in week multiselect."
+    },
+    {
+      "check": "Experiment filter default conflict",
+      "status": "PASS",
+      "detail": "No conflicting default in experiment multiselect."
+    },
+    {
+      "check": "Timezone weekly conversion fixes",
+      "status": "PASS",
+      "detail": "Both weekly date conversions remove timezone metadata before period conversion."
+    },
+    {
+      "check": "Raw dataset publication permission",
+      "status": "REVIEW",
+      "detail": "Current public Git repository has zero tracked CSV files. No raw CSV files are currently tracked for publication. Organizer redistribution permission has not been independently confirmed and remains a manual review."
+    }
+  ],
+  "tracked_raw_csv_files": [],
+  "git_status": [
+    "M reports/business_answers.md",
+    " M src/analyze_business.py",
+    "?? dashboard/app.py.backup_20261224_110109",
+    "?? reports/final_completion_report.json",
+    "?? reports/final_submission_audit.json"
+  ],
+  "latest_commit": "b888240 Fix active date range separator",
+  "actions_not_performed": [
+    "No Git commit",
+    "No Git push",
+    "No file deletion",
+    "No raw dataset removal",
+    "No Git history rewrite"
+  ]
+}
