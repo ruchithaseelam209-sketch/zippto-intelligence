@@ -1343,7 +1343,7 @@ st.sidebar.markdown("**ACTIVE DATE RANGE**")
 
 st.sidebar.info(
     f"{_visible_start.strftime('%d %b %Y')} "
-    f"? "
+    f"to "
     f"{_visible_end.strftime('%d %b %Y')}"
 )
 
