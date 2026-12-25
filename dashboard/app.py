@@ -1155,10 +1155,10 @@ min_date = since_launch_orders["created_at"].min().date()
 max_date = since_launch_orders["created_at"].max().date()
 
 HOUR_BANDS = {
-    "Night (00:00?03:59)": (0, 3),
-    "Early Morning (04:00?05:59)": (4, 5),
-    "Day (06:00?21:59)": (6, 21),
-    "Late Evening (22:00?23:59)": (22, 23),
+    "Night (00:00–03:59)": (0, 3),
+    "Early Morning (04:00–05:59)": (4, 5),
+    "Day (06:00–21:59)": (6, 21),
+    "Late Evening (22:00–23:59)": (22, 23),
 }
 
 available_cities = sorted(
